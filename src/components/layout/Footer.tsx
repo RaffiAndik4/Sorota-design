@@ -102,7 +102,7 @@ export default function Footer() {
             <div className="max-w-md">
               <Logo height={22} />
               <p className="mt-4 text-small leading-relaxed text-muted-foreground">
-                Temukan arah bisnismu bersama Sorota. Framework terstruktur dan konsultasi 1-on-1 dengan mentor berpengalaman, dari
+                Temukan arah bisnismu bersama Sorota. Framework terstruktur dan sesi mentoring 1-on-1 dengan mentor berpengalaman, dari
                 mengenali diri hingga mengembangkan bisnis.
               </p>
             </div>

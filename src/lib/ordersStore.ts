@@ -14,6 +14,8 @@ export type Order = {
   createdAt: string
   /** Batas bayar (status belum_dibayar), 1 jam setelah pesanan dibuat */
   payBefore: string
+  /** Kapan tagihan dibuat (tombol Bayar). Batas bayar 1 jam dihitung dari sini. */
+  billedAt?: string
   status: OrderStatus
   name: string
   business: string
@@ -25,6 +27,8 @@ export type Order = {
   payMethod?: string
   meetLink?: string
   review?: Review
+  /** Alasan batal: dibatalkan pengguna, atau otomatis karena lewat batas bayar (kosong) */
+  cancelReason?: 'pengguna'
 }
 
 export const PAY_WINDOW_MS = 60 * 60 * 1000
@@ -50,7 +54,10 @@ function seed(): Order[] {
   ]
 }
 
-/** Pesanan belum dibayar yang lewat 1 jam otomatis dibatalkan. */
+/** Status otomatis: belum dibayar lewat batas = dibatalkan; sesi terjadwal yang jam selesainya sudah lewat = selesai. */
+// Durasi sesi standar 60 menit
+const SESSION_MS = 60 * 60_000
+
 function expire(list: Order[]) {
   const now = Date.now()
   let changed = false
@@ -58,6 +65,10 @@ function expire(list: Order[]) {
     if (o.status === 'belum_dibayar' && new Date(o.payBefore).getTime() < now) {
       changed = true
       return { ...o, status: 'dibatalkan' as const }
+    }
+    if (o.status === 'dikonfirmasi' && new Date(o.slot).getTime() + SESSION_MS < now) {
+      changed = true
+      return { ...o, status: 'selesai' as const }
     }
     return o
   })
@@ -126,6 +137,14 @@ export function updateOrder(id: string, patch: Partial<Order>) {
 }
 
 /** Slot yang sudah dipesan orang lain (belum dibayar/terkonfirmasi) tidak bisa dipilih lagi. */
+/** Tombol Bayar: simpan metode, buat tagihan, dan mulai hitung mundur 1 jam (sekali saja; ganti metode tidak menambah waktu). */
+export function createBill(id: string, payMethod: string) {
+  const o = read().find((x) => x.id === id)
+  if (!o) return
+  const now = Date.now()
+  updateOrder(id, o.billedAt ? { payMethod } : { payMethod, billedAt: new Date(now).toISOString(), payBefore: new Date(now + PAY_WINDOW_MS).toISOString() })
+}
+
 export function takenSlots(mentorId: string) {
   return read()
     .filter((o) => o.mentorId === mentorId && ['belum_dibayar', 'dikonfirmasi'].includes(o.status))

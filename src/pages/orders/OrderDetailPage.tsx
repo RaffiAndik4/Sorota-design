@@ -1,66 +1,33 @@
-import { Ban, Check, CheckCircle2, Copy, CreditCard, Star, Video, XCircle } from 'lucide-react'
+import { ArrowLeft, Ban, CalendarX2, Check, CheckCircle2, Clock3, Copy, CreditCard, Hourglass, ShieldCheck, Star, Video, XCircle, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import PageIntro from '../../components/layout/PageIntro'
 import Avatar from '../../components/ui/Avatar'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import { buttonClasses } from '../../components/ui/buttonStyles'
-import Field from '../../components/ui/Field'
+import ReviewDialog from '../../components/orders/ReviewDialog'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { getMentor } from '../../data/mentors'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useUser } from '../../lib/authStore'
 import { orderTotal } from '../../lib/fees'
 import { formatRange, rupiah } from '../../lib/format'
-import { updateOrder, useOrder, type Order } from '../../lib/ordersStore'
+import { isDemo } from '../../lib/demo'
+import { updateOrder, useOrder } from '../../lib/ordersStore'
 
+const cancelFmt = new Intl.DateTimeFormat('id-ID', { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false })
 const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })
 const dateFmt = new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })
 
-function ReviewForm({ order }: { order: Order }) {
-  const [rating, setRating] = useState(0)
-  const [text, setText] = useState('')
-  const [err, setErr] = useState('')
-  const send = () => {
-    if (!rating) return setErr('Pilih jumlah bintang dulu, 1 sampai 5.')
-    updateOrder(order.id, { review: { rating, text: text.trim(), createdAt: new Date().toISOString() } })
-  }
-  return (
-    <div className="flex flex-col gap-3">
-      <fieldset>
-        <legend className="text-small font-semibold text-ink">Seberapa membantu sesinya?</legend>
-        <div className="mt-1 flex gap-1">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-label={`${n} bintang`}
-              aria-pressed={rating === n}
-              onClick={() => {
-                setRating(n)
-                setErr('')
-              }}
-              className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-muted"
-            >
-              <Star size={26} strokeWidth={1.5} className={n <= rating ? 'fill-amber-400 text-amber-500' : 'text-input'} aria-hidden />
-            </button>
-          ))}
-        </div>
-        {err && (
-          <p role="alert" className="mt-1 text-caption text-ink">
-            {err}
-          </p>
-        )}
-      </fieldset>
-      <Field label="Ceritakan pengalamanmu" optional multiline placeholder="Contoh: Mentornya kasih langkah promosi yang bisa langsung saya coba." value={text} onChange={(e) => setText(e.target.value)} />
-      <div>
-        <Button size="sm" onClick={send}>
-          Kirim ulasan
-        </Button>
-      </div>
-    </div>
-  )
-}
+// Panduan sebelum sesi online (aturan kehadiran & pembatalan)
+const CANCEL_LIMIT_MS = 2 * 60 * 60_000
+const tips: { Icon: LucideIcon; title: string; text: string }[] = [
+  { Icon: Clock3, title: 'Masuk tepat waktu', text: 'Siapkan pertanyaan dan data usahamu.' },
+  { Icon: Hourglass, title: 'Mentor menunggu 10 menit', text: 'Lewat dari itu, sesi dianggap selesai.' },
+  { Icon: CalendarX2, title: 'Batal paling lambat H-2 jam', text: 'Lebih dari itu, sesi tidak bisa dibatalkan.' },
+  { Icon: ShieldCheck, title: 'Dana aman', text: 'Kembali penuh jika mentor batal atau tidak hadir.' },
+]
 
 /** Detail pesanan dalam satu kotak: status, mentor, jadwal, total, dan link Meet. */
 export default function OrderDetailPage() {
@@ -71,6 +38,9 @@ export default function OrderDetailPage() {
   const location = useLocation()
   const failed = (location.state as { baru?: 'gagal' } | null)?.baru === 'gagal'
   const [copied, setCopied] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [now] = useState(() => Date.now())
   usePageTitle('Detail pesanan')
 
   if (!order || !mentor || order.owner !== user?.email) {
@@ -95,7 +65,7 @@ export default function OrderDetailPage() {
     belum_dibayar: { Icon: CreditCard, tone: 'text-amber-600', text: `Bayar sebelum pukul ${timeFmt.format(new Date(order.payBefore))}, lewat dari itu otomatis batal.` },
     dikonfirmasi: { Icon: CheckCircle2, tone: 'text-primary-darker', text: 'Sesi terjadwal. Pengingat dikirim H-1 dan 1 jam sebelum sesi.' },
     selesai: { Icon: CheckCircle2, tone: 'text-muted-foreground', text: order.review ? 'Sesi selesai. Terima kasih atas ulasanmu.' : 'Sesi selesai. Beri ulasan untuk mentor.' },
-    dibatalkan: { Icon: Ban, tone: 'text-muted-foreground', text: 'Tidak dibayar dalam 1 jam, jadi dibatalkan. Tidak ada dana terpotong.' },
+    dibatalkan: { Icon: Ban, tone: 'text-muted-foreground', text: order.cancelReason === 'pengguna' ? (order.payMethod ? 'Kamu membatalkan sesi ini. Dana dikembalikan dalam 1–3 hari kerja.' : 'Kamu membatalkan pesanan ini. Tidak ada dana terpotong.') : 'Tidak dibayar dalam 1 jam, jadi dibatalkan. Tidak ada dana terpotong.' },
   }[order.status]
 
   const rows: [string, string][] = [
@@ -108,6 +78,9 @@ export default function OrderDetailPage() {
     <div className="min-h-dvh bg-muted/40 pt-24 pb-10">
       <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-3">
+          <Link to="/" replace aria-label="Kembali ke beranda" className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink hover:bg-muted">
+            <ArrowLeft size={18} aria-hidden />
+          </Link>
           <h1 className="flex-1 text-h3 text-ink sm:text-h2">Detail pesanan</h1>
           <StatusBadge status={order.status} />
         </div>
@@ -165,15 +138,75 @@ export default function OrderDetailPage() {
             </div>
           )}
 
-          {order.status === 'selesai' && !order.review && (
-            <div className="border-t border-border pt-4">
-              <ReviewForm order={order} />
+          {/* Ulasan: satu pola yang sama dengan Sesi saya (pop-up) */}
+          {order.status === 'selesai' && (
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+              {order.review ? (
+                <span className="flex items-center gap-2 text-small text-ink">
+                  Ulasanmu
+                  <span className="inline-flex" aria-label={`${order.review.rating} bintang`}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star key={n} size={16} className={n <= order.review!.rating ? 'fill-amber-400 text-amber-500' : 'text-input'} aria-hidden />
+                    ))}
+                  </span>
+                </span>
+              ) : (
+                <>
+                  <span className="text-small text-ink">Bagaimana sesinya?</span>
+                  <Button size="sm" icon={<Star size={16} aria-hidden />} onClick={() => setReviewing(true)}>
+                    Beri ulasan
+                  </Button>
+                </>
+              )}
             </div>
           )}
+          {reviewing && <ReviewDialog order={order} open={reviewing} onClose={() => setReviewing(false)} />}
         </section>
 
         {/* Khusus prototipe: belum ada backend untuk menandai sesi selesai */}
         {order.status === 'dikonfirmasi' && (
+          <section aria-labelledby="sebelum-sesi" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <h2 id="sebelum-sesi" className="text-small font-semibold text-ink">
+              Sebelum sesi dimulai
+            </h2>
+            {/* 4 aturan dalam kisi 2x2: ikon seragam (ukuran, warna, bingkai) supaya mudah dipindai */}
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {tips.map(({ Icon, title, text }) => (
+                <li key={title} className="flex items-start gap-3 rounded-xl bg-muted/50 p-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-primary-darker ring-1 ring-primary-lighter">
+                    <Icon size={18} strokeWidth={1.75} aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-small font-semibold text-ink">{title}</span>
+                    <span className="block text-caption text-muted-foreground">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title="Batalkan sesi ini?">
+          {/* Pilihan aman (Tidak jadi) di atas & tombol merah di bawah: cegah salah pencet */}
+          <p className="text-small text-muted-foreground">Jadwal akan dilepas untuk orang lain. Dana dikembalikan ke metode pembayaranmu dalam 1–3 hari kerja.</p>
+          <div className="flex flex-col gap-2">
+            <Button size="lg" variant="secondary" onClick={() => setCancelOpen(false)}>
+              Tidak jadi
+            </Button>
+            <Button
+              size="lg"
+              className="border-transparent! bg-red-600! text-white! hover:bg-red-700!"
+              onClick={() => {
+                updateOrder(order.id, { status: 'dibatalkan', cancelReason: 'pengguna' })
+                setCancelOpen(false)
+              }}
+            >
+              Ya, batalkan sesi
+            </Button>
+          </div>
+        </Modal>
+
+        {isDemo() && order.status === 'dikonfirmasi' && (
           <button type="button" onClick={() => updateOrder(order.id, { status: 'selesai' })} className="self-start px-1 text-caption text-muted-foreground underline underline-offset-4 hover:text-ink">
             Simulasi: tandai sesi selesai
           </button>
@@ -184,10 +217,27 @@ export default function OrderDetailPage() {
           <Link to="/mentor?tab=sesi" replace className={`${buttonClasses('primary', 'lg')} w-full sm:w-auto sm:min-w-64`}>
             Lihat sesi saya
           </Link>
-          <Link to="/" replace className="inline-flex min-h-11 items-center px-3 text-small font-medium text-muted-foreground underline underline-offset-4 hover:text-ink">
-            Kembali ke beranda
-          </Link>
         </div>
+
+        {/* Aksi pembatalan: terpisah dari info, tombol merah penuh supaya jelas ini aksi berisiko;
+            batas waktu ditulis jelas supaya pengguna tahu sampai kapan bisa batal (visibility + error prevention) */}
+        {order.status === 'dikonfirmasi' &&
+          (new Date(order.slot).getTime() - now > CANCEL_LIMIT_MS ? (
+            <div className="mt-2 flex flex-col items-center gap-1.5 border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={() => setCancelOpen(true)}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 text-small font-semibold text-white transition-colors duration-200 hover:bg-red-700 sm:w-auto sm:min-w-64"
+              >
+                <CalendarX2 size={16} aria-hidden /> Batalkan sesi
+              </button>
+              <p className="text-caption text-muted-foreground">
+                Bisa dibatalkan sampai {cancelFmt.format(new Date(new Date(order.slot).getTime() - CANCEL_LIMIT_MS))} WIB
+              </p>
+            </div>
+          ) : (
+            <p className="text-center text-caption text-muted-foreground">Kurang dari 2 jam lagi, sesi tidak bisa dibatalkan.</p>
+          ))}
       </div>
 
     </div>

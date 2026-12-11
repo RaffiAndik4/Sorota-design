@@ -173,7 +173,7 @@ const steps: { title: string; text: ReactNode; illustration: ReactNode; chip: st
     illustration: <StartSession />,
     text: (
       <>
-        Setelah mentor menerima dan kamu membayar, <B>link Google Meet</B> dikirim ke emailmu. Ngobrol 1-on-1, pulang
+        Begitu pembayaran berhasil, <B>link Google Meet</B> dikirim lewat WhatsApp dan email. Ngobrol 1-on-1, pulang
         bawa <B>langkah konkret</B>.
       </>
     ),

@@ -188,7 +188,7 @@ export default function BookingPage({ step }: { step: 'jadwal' | 'kebutuhan' }) 
   // Keluar dari jadwal saat pesanan belum dibayar: ingatkan dulu
   const leaveWarn = step === 'jadwal' && editOk && Boolean(editing)
   const title = step === 'jadwal' ? 'Jadwalkan sesi' : 'Ceritakan kebutuhanmu'
-  const cta = editOk ? 'Simpan' : step === 'jadwal' ? 'Pesan' : 'Lanjut bayar'
+  const cta = editOk ? 'Simpan' : 'Lanjut'
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate className="min-h-dvh bg-muted/40 pt-20 pb-28 lg:pb-10">
@@ -422,7 +422,7 @@ export default function BookingPage({ step }: { step: 'jadwal' | 'kebutuhan' }) 
             variant="secondary"
             className="border-transparent! bg-red-600! text-white! hover:bg-red-700!"
             onClick={() => {
-              if (editing) updateOrder(editing.id, { status: 'dibatalkan' })
+              if (editing) updateOrder(editing.id, { status: 'dibatalkan', cancelReason: 'pengguna' })
               navigate('/mentor', { replace: true })
             }}
           >

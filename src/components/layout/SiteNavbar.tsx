@@ -105,7 +105,7 @@ export default function SiteNavbar() {
           </nav>
 
           <div className="col-start-3 -mr-3.5 flex items-center justify-end gap-2">
-            {/* Kaca: Masuk (atau Akun saya bila sudah login). Hitam: CTA utama Mulai konsultasi. */}
+            {/* Kaca: Masuk (atau Akun saya bila sudah login). Hitam: CTA utama Cari mentor. */}
             {user ? (
               <Link
                 to="/akun"
@@ -121,7 +121,7 @@ export default function SiteNavbar() {
               </Link>
             )}
             <Link to="/mentor" className={`${pill} hidden bg-ink px-5 text-white hover:bg-primary-dark md:inline-flex`}>
-              Mulai konsultasi <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden />
+              Cari mentor <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden />
             </Link>
             <button
               type="button"
@@ -155,7 +155,7 @@ export default function SiteNavbar() {
               {user ? 'Akun saya' : 'Masuk'}
             </Link>
             <Link to="/mentor" onClick={() => setOpenFor(null)} className={`${pill} inline-flex justify-center bg-ink px-5 text-white`}>
-              Mulai konsultasi
+              Cari mentor
             </Link>
           </div>
         )}

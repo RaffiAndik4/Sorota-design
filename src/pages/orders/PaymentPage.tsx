@@ -10,7 +10,7 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { useUser } from '../../lib/authStore'
 import { SERVICE_FEE, orderTotal } from '../../lib/fees'
 import { formatSlot, rupiah, formatRating } from '../../lib/format'
-import { updateOrder, useOrder } from '../../lib/ordersStore'
+import { createBill, useOrder } from '../../lib/ordersStore'
 import { groupOf, methodLabel, payGroups, type PayGroup } from '../../lib/payMethods'
 
 const groupIcon = { qris: QrCode, va: Building2, ewallet: Smartphone }
@@ -33,9 +33,9 @@ export default function PaymentPage() {
   const stat = stats(mentor.id)
   const edit = (path: string) => `/mentor/${mentor.id}/pesan${path}?ubah=${order.id}`
 
-  // Pencet Bayar = buat tagihan, lalu ke halaman instruksi (QR / nomor VA / buka aplikasi)
+  // Pencet Bayar = buat tagihan (mulai hitung mundur), lalu ke halaman instruksi (QR / nomor VA / buka aplikasi)
   const pay = () => {
-    updateOrder(order.id, { payMethod: method })
+    createBill(order.id, method)
     navigate(`/pesanan/${order.id}/instruksi`)
   }
 

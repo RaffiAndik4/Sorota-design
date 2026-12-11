@@ -78,7 +78,7 @@ const categoryIcons: Record<string, LucideIcon> = {
 const steps = [
   { title: "Pilih mentor", body: "Cari sesuai topik masalahmu" },
   { title: "Pesan & bayar sesi", body: "Masuk akun, pilih jadwal kosong" },
-  { title: "Sesi via Google Meet", body: "Link dikirim ke emailmu" },
+  { title: "Sesi via Google Meet", body: "Link dikirim lewat WhatsApp dan email" },
 ];
 
 

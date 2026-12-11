@@ -5,6 +5,7 @@ import PageIntro from '../../components/layout/PageIntro'
 import Button from '../../components/ui/Button'
 import Field from '../../components/ui/Field'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { isDemo } from '../../lib/demo'
 import { DEMO_ACCOUNT, login, loginWithGoogle, register, useUser } from '../../lib/authStore'
 
 import { emailOk, fieldStatus, formatPhone, passwordOk, passwordRules, passwordStrength, waHint, waOk } from '../../lib/validate'
@@ -202,7 +203,7 @@ export default function AuthPage() {
                 </Button>
                 {googleOpen && (
                   <div className="mt-3 rounded-xl border border-border p-3">
-                    <p className="text-caption text-muted-foreground">Simulasi pilih akun Google (prototipe)</p>
+                    <p className="text-caption text-muted-foreground">Pilih akun Google</p>
                     <button type="button" onClick={google} className="mt-2 flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-muted">
                       <span className="flex size-9 items-center justify-center rounded-full bg-primary-subtle text-small font-semibold text-primary-darker">PG</span>
                       <span>
@@ -223,12 +224,14 @@ export default function AuthPage() {
             </p>
           </div>
 
+          {isDemo() && (
           <p className="mt-5 text-caption text-muted-foreground">
             Prototipe: akun contoh <b className="font-medium text-ink">{DEMO_ACCOUNT.email}</b> / <b className="font-medium text-ink">{DEMO_ACCOUNT.password}</b> sudah berisi riwayat sesi.{' '}
             <Link to="/bantuan" className="underline">
               Butuh bantuan?
             </Link>
           </p>
+          )}
         </div>
       </div>
     </>

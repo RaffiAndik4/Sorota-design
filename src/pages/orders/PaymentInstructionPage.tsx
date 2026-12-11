@@ -8,6 +8,7 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { useUser } from '../../lib/authStore'
 import { orderTotal } from '../../lib/fees'
 import { formatSlot, rupiah } from '../../lib/format'
+import { isDemo } from '../../lib/demo'
 import { updateOrder, useOrder } from '../../lib/ordersStore'
 import { groupOf, methodLabel, useCountdown, vaNumber, vaSteps } from '../../lib/payMethods'
 
@@ -191,9 +192,11 @@ export default function PaymentInstructionPage() {
         )}
 
         {/* Khusus prototipe: mencoba status belum terbayar */}
+        {isDemo() && (
         <button type="button" disabled={checking} onClick={() => check(false)} className="self-start px-1 text-caption text-muted-foreground underline underline-offset-4 hover:text-ink">
           Simulasi: pembayaran belum masuk
         </button>
+        )}
       </div>
 
       {/* Bilah bawah: cek status */}
