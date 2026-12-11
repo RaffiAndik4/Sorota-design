@@ -10,12 +10,11 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Button from "../../components/ui/Button";
 import ChipScroller from "../../components/ui/ChipScroller";
 import OrdersList from "../../components/orders/OrdersList";
-import Select from "../../components/ui/Select";
 import MentorPhotoCard from "../../components/ui/MentorPhotoCard";
 import {
   activeCategories,
@@ -30,7 +29,14 @@ import {
   useTypewriter,
 } from "../../hooks/useTypewriter";
 import { rupiah } from "../../lib/format";
+import { useUser } from "../../lib/authStore";
 import { useOrders } from "../../lib/ordersStore";
+import { categoriesForTerm } from "../../lib/search";
+import { useReviewStats } from "../../data/reviews";
+import { buttonClasses } from "../../components/ui/buttonStyles";
+import { LogIn, SlidersHorizontal } from "lucide-react";
+import MentorFilterDialog from "../../components/mentors/MentorFilterDialog";
+import { activeCount, emptyFilter, matchFilter, sortOptions, type MentorFilter, type MentorSort } from "../../lib/mentorFilter";
 
 // Warna dekoratif per kategori (ikon 700 di atas latar 100 = kontras aman; terpilih: latar 700 + ikon putih)
 const categoryTone: Record<string, { idle: string; on: string }> = {
@@ -71,11 +77,10 @@ const categoryIcons: Record<string, LucideIcon> = {
 // Panel langkah di hero (sama dengan "Cara kerja" di beranda)
 const steps = [
   { title: "Pilih mentor", body: "Cari sesuai topik masalahmu" },
-  { title: "Booking sesi", body: "Pilih jadwal, tanpa daftar akun" },
+  { title: "Pesan & bayar sesi", body: "Masuk akun, pilih jadwal kosong" },
   { title: "Sesi via Google Meet", body: "Link dikirim ke emailmu" },
 ];
 
-type Sort = "rekomendasi" | "termurah" | "termahal";
 
 export default function MentorsPage() {
   const [params, setParams] = useSearchParams();
@@ -84,12 +89,16 @@ export default function MentorsPage() {
   const kebutuhan = params.get("kebutuhan") ?? "semua";
   const cari = params.get("cari") ?? "";
   const [q, setQ] = useState(cari);
-  const [sort, setSort] = useState<Sort>("rekomendasi");
+  const [sort, setSort] = useState<MentorSort>("rekomendasi");
+  const [filter, setFilter] = useState<MentorFilter>(emptyFilter);
+  const [filterOpen, setFilterOpen] = useState(false);
   const searchId = useId();
   const reduceMotion = usePrefersReducedMotion();
   const typed = useTypewriter(searchWords, q === "" && !reduceMotion);
   const typedShown = reduceMotion ? searchWords[0] : typed;
-  const orders = useOrders();
+  const user = useUser();
+  const orders = useOrders(user?.email);
+  const stats = useReviewStats();
 
   const update = (next: { kebutuhan?: string; cari?: string }) => {
     const p = new URLSearchParams(params);
@@ -102,20 +111,30 @@ export default function MentorsPage() {
     setParams(p, { replace: true });
   };
 
-  const shown = useMemo(() => {
+  // Langkah 1 menyaring (kategori, kata kunci, filter); langkah 2 mengurutkan hasilnya
+  const pick = (f: MentorFilter) => {
     const term = cari.trim().toLowerCase();
-    const list = mentors.filter((m) => {
+    // Iterasi 2: kata sehari-hari ("promosi", "HPP") juga dicocokkan ke kategorinya
+    const related = categoriesForTerm(term);
+    return mentors.filter((m) => {
       if (kebutuhan !== "semua" && !inCategory(m, kebutuhan)) return false;
+      if (!matchFilter(m, f)) return false;
       if (!term) return true;
-      return [m.name, m.headline, m.summary, ...m.topics, ...m.sectors]
+      const text = [m.name, m.headline, m.summary, ...m.topics, ...m.sectors]
         .join(" ")
-        .toLowerCase()
-        .includes(term);
+        .toLowerCase();
+      return text.includes(term) || related.some((c) => inCategory(m, c));
     });
-    if (sort === "termurah") return [...list].sort((a, b) => a.price - b.price);
-    if (sort === "termahal") return [...list].sort((a, b) => b.price - a.price);
-    return list;
-  }, [kebutuhan, cari, sort]);
+  };
+  const filtered = pick(filter);
+  const shown = [...filtered];
+  if (sort === "termurah") shown.sort((a, b) => a.price - b.price);
+  if (sort === "termahal") shown.sort((a, b) => b.price - a.price);
+  if (sort === "ulasan-terbaik") shown.sort((a, b) => (stats(b.id).rating ?? 0) - (stats(a.id).rating ?? 0) || stats(b.id).count - stats(a.id).count);
+  if (sort === "ulasan-terbanyak") shown.sort((a, b) => stats(b.id).count - stats(a.id).count);
+  // Angka di tombol: jumlah filter aktif + 1 kalau urutan bukan bawaan
+  const nFilter = activeCount(filter) + (sort === "rekomendasi" ? 0 : 1);
+  const sortLabel = sortOptions.find((o) => o.value === sort)?.label ?? "";
 
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
@@ -124,6 +143,7 @@ export default function MentorsPage() {
 
   const reset = () => {
     setQ("");
+    setFilter(emptyFilter);
     setParams({}, { replace: true });
   };
 
@@ -141,7 +161,7 @@ export default function MentorsPage() {
                   bisnismu.
                 </h1>
                 <p className="mt-2 max-w-xl text-small text-muted-foreground md:text-body">
-                  Lihat profil mentor, lalu booking sesi 1-on-1 yang private.
+                  Lihat profil dan ulasan mentor, lalu pesan sesi 1-on-1 yang private.
                   Kamu yang memilih.
                 </p>
                 <ul
@@ -240,17 +260,35 @@ export default function MentorsPage() {
           </nav>
 
           {tabSesi ? (
-            <div className="mt-6">
-              <OrdersList />
+            <div className="mt-6 min-w-0">
+              {user ? (
+                <OrdersList />
+              ) : (
+                <div className="mx-auto flex max-w-sm flex-col items-center gap-3 py-12 text-center">
+                  <div className="flex size-14 items-center justify-center rounded-full bg-primary-subtle text-primary-darker">
+                    <LogIn size={28} strokeWidth={1.75} aria-hidden />
+                  </div>
+                  <h2 className="text-h3 text-ink">Masuk untuk melihat sesimu</h2>
+                  <p className="text-small text-muted-foreground">
+                    Semua pesanan dan statusnya tersimpan di akunmu.
+                  </p>
+                  <Link
+                    to="/masuk?alasan=sesi&next=%2Fmentor%3Ftab%3Dsesi"
+                    className={`${buttonClasses("primary", "md")} mt-2`}
+                  >
+                    Masuk atau daftar
+                  </Link>
+                </div>
+              )}
             </div>
           ) : (
             <>
               {/* Pencarian + urutan */}
-              <div className="mt-4">
+              <div className="mt-4 flex items-center gap-2">
                 <form
                   role="search"
                   onSubmit={onSearch}
-                  className="flex w-full min-w-0 items-center gap-2 rounded-full border border-input bg-card pl-5 transition-[border-color,box-shadow] duration-200 focus-within:border-primary-darker focus-within:shadow-md"
+                  className="flex w-full min-w-0 flex-1 items-center gap-2 rounded-full border border-input bg-card pl-5 transition-[border-color,box-shadow] duration-200 focus-within:border-primary-darker focus-within:shadow-md"
                 >
                   <Search
                     size={20}
@@ -290,12 +328,26 @@ export default function MentorsPage() {
                     Cari
                   </button>
                 </form>
+                {/* Urutkan & filter: menempel di kanan kolom cari (pola e-commerce), bukan di baris kategori */}
+                <button
+                  type="button"
+                  onClick={() => setFilterOpen(true)}
+                  aria-label={`Urutkan dan filter${nFilter ? `, ${nFilter} aktif` : ""}`}
+                  className={`relative inline-flex size-[3.125rem] shrink-0 items-center justify-center gap-2 rounded-full border text-small font-medium text-ink transition-colors duration-200 lg:w-auto lg:px-5 ${nFilter ? "border-primary-darker bg-primary-subtle" : "border-input bg-card hover:bg-muted"}`}
+                >
+                  <SlidersHorizontal size={20} strokeWidth={1.75} aria-hidden />
+                  <span className="hidden lg:inline">Filter</span>
+                  {nFilter > 0 && (
+                    <span className="absolute -top-1 -right-1 inline-flex size-5 items-center justify-center rounded-full bg-primary-darker text-caption font-semibold text-white lg:static">{nFilter}</span>
+                  )}
+                </button>
               </div>
 
               {/* Kategori: satu baris ramping (bisa digeser di HP) */}
-              <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+              <div className="mt-3 flex">
+                <div className="flex min-w-0 flex-1 flex-col">
                 <ChipScroller label="Filter kebutuhan usaha" watch={kebutuhan}>
-                  <ul className="flex w-max gap-2 px-4 sm:px-8 lg:w-auto lg:flex-wrap lg:px-0">
+                  <ul className="flex w-max gap-2 px-4 sm:px-8 lg:px-0">
                     {[{ id: "semua", label: "Semua" }, ...activeCategories].map(
                       (c) => {
                         const Icon = categoryIcons[c.id];
@@ -329,17 +381,20 @@ export default function MentorsPage() {
                     )}
                   </ul>
                 </ChipScroller>
-                <Select
-                  label="Urutkan mentor"
-                  value={sort}
-                  onChange={setSort}
-                  className="shrink-0 lg:w-60"
-                  options={[
-                    { value: "rekomendasi", label: "Urut: Rekomendasi" },
-                    { value: "termurah", label: "Urut: Harga terendah" },
-                    { value: "termahal", label: "Urut: Harga tertinggi" },
-                  ]}
-                />
+                </div>
+                {filterOpen && (
+                  <MentorFilterDialog
+                    open={filterOpen}
+                    sort={sort}
+                    value={filter}
+                    count={(f) => pick(f).length}
+                    onClose={() => setFilterOpen(false)}
+                    onApply={(so, f) => {
+                      setSort(so);
+                      setFilter(f);
+                    }}
+                  />
+                )}
               </div>
 
               <p
@@ -347,7 +402,11 @@ export default function MentorsPage() {
                 aria-live="polite"
               >
                 Menampilkan {shown.length} mentor
+                {sort !== "rekomendasi" && <> · urut {sortLabel.toLowerCase()}</>}
                 {cari.trim() && <> untuk &ldquo;{cari.trim()}&rdquo;</>}
+                {categoriesForTerm(cari).length > 0 && (
+                  <> · termasuk topik {categoriesForTerm(cari).map(categoryLabel).join(", ")}</>
+                )}
               </p>
 
               {shown.length > 0 ? (
@@ -361,12 +420,12 @@ export default function MentorsPage() {
                         topics={m.topics.slice(0, 2)}
                         price={rupiah(m.price)}
                         href={`/mentor/${m.id}`}
-                        bookHref={`/mentor/${m.id}/pesan`}
                         tone={m.index}
                         photo={m.photo}
                         photoPos={m.photoPos}
-                        rating={m.rating}
-                        reviews={m.reviews}
+                        rating={stats(m.id).rating}
+                        reviews={stats(m.id).count}
+                        durationMin={m.durationMin}
                       />
                     </li>
                   ))}

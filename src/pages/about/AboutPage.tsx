@@ -67,21 +67,21 @@ const differences: { title: string; body: string; Icon: LucideIcon }[] = [
   },
   {
     title: "Jadwal fleksibel",
-    body: "Booking kapan pun kamu siap, tanpa perlu menyesuaikan jadwal orang lain.",
+    body: "Pesan kapan pun kamu siap, tanpa perlu menyesuaikan jadwal orang lain.",
     Icon: CalendarCheck,
   },
   {
     title: "Mentor terseleksi",
-    body: "Baca profil dan ulasan sebelum booking. Tidak perlu khawatir salah pilih.",
+    body: "Baca profil dan ulasan sebelum memesan. Tidak perlu khawatir salah pilih.",
     Icon: ShieldCheck,
   },
 ];
 
 // Empat foto di bawah judul; ukuran dan posisinya dibuat bertingkat.
 const gallery = [
-  { src: "/images/mentors/afdal-adam.webp", pos: "50% 25%" },
-  { src: "/images/mentors/suwastika-wijayanti.webp", pos: "50% 35%" },
-  { src: "/images/mentors/risa-agung-pribadi.webp", pos: "50% 32%" },
+  { src: "/images/mentors/mentor-04.jpg", pos: "50% 25%" },
+  { src: "/images/mentors/mentor-09.jpg", pos: "50% 30%" },
+  { src: "/images/mentors/mentor-14.jpg", pos: "50% 30%" },
   { src: "/images/video-call.webp", pos: "50% 25%" },
 ];
 

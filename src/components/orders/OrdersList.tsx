@@ -1,23 +1,24 @@
-import { CalendarClock, ClipboardList } from 'lucide-react'
+import { CalendarClock, ClipboardList, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMentor } from '../../data/mentors'
 import { formatDate, formatSlot } from '../../lib/format'
+import { useUser } from '../../lib/authStore'
 import { useOrders, type Order, type OrderStatus } from '../../lib/ordersStore'
 import Avatar from '../ui/Avatar'
+import ReviewDialog from './ReviewDialog'
 import { Chip } from '../ui/Badge'
 import ChipScroller from '../ui/ChipScroller'
 import { buttonClasses } from '../ui/buttonStyles'
 import StatusBadge from '../ui/StatusBadge'
 
-const statusLabel: Record<OrderStatus, string> = {
-  menunggu: 'Menunggu',
-  dikonfirmasi: 'Dikonfirmasi',
-  penyesuaian: 'Perlu penyesuaian',
-  ditolak: 'Tidak diterima',
-  selesai: 'Selesai',
-}
-const statusOrder: OrderStatus[] = ['menunggu', 'dikonfirmasi', 'penyesuaian', 'selesai', 'ditolak']
+// Empat tab tetap (urutan tidak berubah walau kosong), sesuai status pesanan
+const tabs: { id: OrderStatus; label: string; empty: string }[] = [
+  { id: 'dikonfirmasi', label: 'Akan datang', empty: 'Belum ada sesi terjadwal.' },
+  { id: 'belum_dibayar', label: 'Belum bayar', empty: 'Tidak ada tagihan. Semua pesanan sudah dibayar.' },
+  { id: 'selesai', label: 'Selesai', empty: 'Belum ada sesi yang selesai.' },
+  { id: 'dibatalkan', label: 'Dibatalkan', empty: 'Tidak ada pesanan yang dibatalkan.' },
+]
 
 function MentorCell({ o }: { o: Order }) {
   const m = getMentor(o.mentorId)
@@ -27,24 +28,70 @@ function MentorCell({ o }: { o: Order }) {
       <div className="min-w-0">
         <p className="truncate text-body font-semibold text-ink">{m?.name ?? 'Mentor'}</p>
         <p className="truncate text-caption text-muted-foreground">
-          {o.id} · Dibooking {formatDate(o.createdAt)}
+          {o.id} · Dipesan {formatDate(o.createdAt)}
         </p>
       </div>
     </div>
   )
 }
 
+/** Tombol aksi per pesanan: bayar, beri ulasan (sesi selesai), atau lihat detail. */
+function OrderAction({ o }: { o: Order }) {
+  const [open, setOpen] = useState(false)
+  const name = getMentor(o.mentorId)?.name ?? ''
+  if (o.status === 'belum_dibayar')
+    return (
+      <Link to={`/pesanan/${o.id}/bayar`} className={buttonClasses('primary', 'md')} aria-label={`Bayar sekarang sesi ${name}`}>
+        Bayar sekarang
+      </Link>
+    )
+  if (o.status === 'selesai' && !o.review)
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)} className={buttonClasses('primary', 'md')} aria-label={`Beri ulasan sesi ${name}`}>
+          <Star size={16} aria-hidden /> Beri ulasan
+        </button>
+        {open && <ReviewDialog order={o} open={open} onClose={() => setOpen(false)} />}
+      </>
+    )
+  return (
+    <Link to={`/pesanan/${o.id}`} className={buttonClasses('secondary', 'md')} aria-label={`Lihat detail sesi ${name}`}>
+      Lihat detail
+    </Link>
+  )
+}
+
+/** Rating yang sudah diberikan, tampil kecil di kartu/tabel. */
+function GivenRating({ o }: { o: Order }) {
+  if (!o.review) return null
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`Ulasanmu: ${o.review.rating} bintang`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star key={n} size={14} className={n <= o.review!.rating ? 'fill-amber-400 text-amber-500' : 'text-input'} aria-hidden />
+      ))}
+    </span>
+  )
+}
+
 /** Daftar booking sesi ("Sesi saya"): tabel di layar sedang ke atas, kartu di HP. */
 export default function OrdersList() {
-  const orders = useOrders()
-  const [filter, setFilter] = useState<OrderStatus | 'semua'>('semua')
+  const user = useUser()
+  const orders = useOrders(user?.email)
+  // Buka tab yang perlu tindakan dulu: tagihan belum bayar, lalu sesi terdekat
+  const [filter, setFilter] = useState<OrderStatus>(() => (orders.some((o) => o.status === 'belum_dibayar') ? 'belum_dibayar' : 'dikonfirmasi'))
 
   const counts = useMemo(() => {
     const c: Partial<Record<OrderStatus, number>> = {}
     orders.forEach((o) => (c[o.status] = (c[o.status] ?? 0) + 1))
     return c
   }, [orders])
-  const shown = filter === 'semua' ? orders : orders.filter((o) => o.status === filter)
+  const shown = useMemo(() => {
+    const list = orders.filter((o) => o.status === filter)
+    // Akan datang & belum bayar: jadwal terdekat dulu. Selesai & dibatalkan: terbaru dulu.
+    const asc = filter === 'dikonfirmasi' || filter === 'belum_dibayar'
+    return [...list].sort((a, b) => (asc ? 1 : -1) * (new Date(a.slot).getTime() - new Date(b.slot).getTime()))
+  }, [orders, filter])
+  const tab = tabs.find((t) => t.id === filter)!
 
   if (orders.length === 0) {
     return (
@@ -53,7 +100,7 @@ export default function OrdersList() {
           <ClipboardList size={28} strokeWidth={1.75} aria-hidden />
         </div>
         <h2 className="text-h3 text-ink">Belum ada sesi</h2>
-        <p className="text-small text-muted-foreground">Pilih mentor yang paling nyambung sama masalah bisnismu, lalu booking sesi pertamamu.</p>
+        <p className="text-small text-muted-foreground">Pilih mentor yang paling nyambung sama masalah bisnismu, lalu pesan sesi pertamamu.</p>
         <Link to="/mentor" className={`${buttonClasses('primary', 'md')} mt-2`}>
           Cari mentor
         </Link>
@@ -62,38 +109,28 @@ export default function OrdersList() {
   }
 
   return (
-    <div aria-label="Sesi saya">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h2 className="text-h3 text-ink">Sesi saya</h2>
-          <p className="mt-0.5 text-small text-muted-foreground" aria-live="polite">
-            {shown.length} sesi{filter !== 'semua' && ` · ${statusLabel[filter].toLowerCase()}`}
-          </p>
-        </div>
-        <ChipScroller label="Saring berdasarkan status" watch={filter}>
-          <ul className="flex w-max gap-2 px-4 sm:px-8 lg:w-auto lg:flex-wrap lg:px-0">
-            <li className="snap-start">
-              <Chip selected={filter === 'semua'} onClick={() => setFilter('semua')}>
-                Semua ({orders.length})
+    <div aria-label="Sesi saya" className="min-w-0">
+      {/* Bungkus flex seperti filter kategori di Eksplor, supaya lebar baris chip terkunci ke layar dan bisa digeser */}
+      <div className="flex min-w-0 flex-col">
+      <ChipScroller label="Saring berdasarkan status" watch={filter}>
+        <ul className="flex w-max gap-2 px-4 sm:px-8 lg:px-0">
+          {tabs.map((t) => (
+            <li key={t.id} className="snap-start">
+              <Chip selected={filter === t.id} onClick={() => setFilter(t.id)}>
+                {t.label}
+                {counts[t.id] ? ` (${counts[t.id]})` : ''}
               </Chip>
             </li>
-            {statusOrder
-              .filter((st) => counts[st])
-              .map((st) => (
-                <li key={st} className="snap-start">
-                  <Chip selected={filter === st} onClick={() => setFilter(st)}>
-                    {statusLabel[st]} ({counts[st]})
-                  </Chip>
-                </li>
-              ))}
-          </ul>
-        </ChipScroller>
+          ))}
+        </ul>
+      </ChipScroller>
       </div>
+      {shown.length === 0 && <p className="py-10 text-center text-small text-muted-foreground">{tab.empty}</p>}
 
       {/* Tabel di layar sedang ke atas */}
-      <div className="mt-5 hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:block">
+      <div className={`mt-5 hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm ${shown.length ? "md:block" : ""}`}>
         <table className="w-full text-left text-small">
-          <caption className="sr-only">Daftar booking sesi mentoring</caption>
+          <caption className="sr-only">Daftar pesanan sesi mentoring</caption>
           <thead className="border-b border-border bg-muted/60 text-caption text-muted-foreground">
             <tr>
               <th scope="col" className="px-6 py-3 font-medium">
@@ -118,12 +155,13 @@ export default function OrdersList() {
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-ink">{formatSlot(o.slot)}</td>
                 <td className="px-4 py-4">
-                  <StatusBadge status={o.status} />
+                  <div className="flex flex-col items-start gap-1">
+                    <StatusBadge status={o.status} />
+                    <GivenRating o={o} />
+                  </div>
                 </td>
                 <td className="px-6 py-4 text-right">
-                  <Link to={`/pesanan/${o.id}`} className={buttonClasses('secondary', 'md')} aria-label={`Lihat detail sesi ${getMentor(o.mentorId)?.name ?? ''}`}>
-                    Lihat detail
-                  </Link>
+                  <OrderAction o={o} />
                 </td>
               </tr>
             ))}
@@ -141,17 +179,18 @@ export default function OrdersList() {
               {formatSlot(o.slot)}
             </div>
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
-              <StatusBadge status={o.status} />
-              <Link to={`/pesanan/${o.id}`} className={buttonClasses('secondary', 'md')}>
-                Lihat detail
-              </Link>
+              <div className="flex flex-col items-start gap-1">
+                <StatusBadge status={o.status} />
+                <GivenRating o={o} />
+              </div>
+              <OrderAction o={o} />
             </div>
           </li>
         ))}
       </ul>
 
       <p className="mt-6 text-caption text-muted-foreground">
-        Prototipe: sesi disimpan di perangkat ini dan berisi data contoh. Tanpa akun, kamu juga bisa membuka sesi lewat link yang dikirim ke emailmu.
+        Status terbaru selalu ada di sini dan dikabarkan lewat WhatsApp dan email. Prototipe: data disimpan di perangkat ini.
       </p>
     </div>
   )

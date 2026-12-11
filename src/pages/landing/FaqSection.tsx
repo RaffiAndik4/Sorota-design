@@ -11,7 +11,7 @@ export default function FaqSection() {
         <h2 id="faq-home-title" className="text-center text-section text-balance text-ink">
           Pertanyaan yang sering muncul
         </h2>
-        <p className="mt-3 text-center text-body text-muted-foreground">Masih ragu sebelum booking? Ini jawaban singkatnya.</p>
+        <p className="mt-3 text-center text-body text-muted-foreground">Masih ragu sebelum memesan? Ini jawaban singkatnya.</p>
 
         <div className="mx-auto mt-10 flex max-w-3xl flex-col gap-3">
           {shown.map((f) => (

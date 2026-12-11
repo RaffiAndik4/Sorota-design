@@ -31,7 +31,8 @@ export default function SiteLayout() {
       <main id="konten">
         <Outlet />
       </main>
-      <Footer />
+      {/* Profil mentor, ulasan, pemesanan, dan pesanan dibuat ringkas tanpa footer */}
+      {!/^\/(mentor\/[^/]+|pesanan\/[^/]+)/.test(pathname) && <Footer />}
       <FloatingActions />
     </>
   )

@@ -1,8 +1,10 @@
-import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { ArrowUpRight, Menu, UserRound, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { aboutLink, navLinks } from '../../data/siteInfo'
+import { navLinks } from '../../data/siteInfo'
 import Logo from '../Logo'
+import { useUser } from '../../lib/authStore'
+import { initials } from '../../lib/format'
 
 const pill =
   'min-h-11 items-center gap-2 rounded-full text-small font-semibold whitespace-nowrap transition-colors duration-200'
@@ -37,6 +39,7 @@ function useIsActive() {
 
 export default function SiteNavbar() {
   const isActive = useIsActive()
+  const user = useUser()
   // Menu HP otomatis tertutup saat pindah halaman (terbuka hanya untuk path tempat ia dibuka)
   const { pathname } = useLocation()
   const [openFor, setOpenFor] = useState<string | null>(null)
@@ -99,28 +102,26 @@ export default function SiteNavbar() {
                 {l.label}
               </Link>
             ))}
-            {/* Di layar sedang (lg), tombol Tentang di kanan belum muncul, jadi tampil sebagai tautan biasa di sini */}
-            <Link
-              to={aboutLink.to}
-              aria-current={isActive(aboutLink.to) ? 'page' : undefined}
-              className={`${linkClass({ isActive: isActive(aboutLink.to) })} xl:hidden`}
-            >
-              {aboutLink.label}
-            </Link>
           </nav>
 
           <div className="col-start-3 -mr-3.5 flex items-center justify-end gap-2">
-            <Link
-              to={aboutLink.to}
-              aria-current={isActive(aboutLink.to) ? 'page' : undefined}
-              className={`${pill} hidden border border-white/70 px-5 text-ink hover:bg-white/60 xl:inline-flex ${
-                isActive(aboutLink.to) ? 'bg-white/70' : 'bg-white/30'
-              }`}
-            >
-              {aboutLink.label} <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden />
-            </Link>
-            <Link to="/mentor" className={`${pill} hidden bg-ink px-5 text-white hover:bg-primary-dark sm:inline-flex`}>
-              Mulai konsultasi
+            {/* Kaca: Masuk (atau Akun saya bila sudah login). Hitam: CTA utama Mulai konsultasi. */}
+            {user ? (
+              <Link
+                to="/akun"
+                aria-label={`Akun ${user.name}`}
+                className={`${pill} hidden border border-white/70 bg-white/30 pr-5 pl-1.5 text-ink hover:bg-white/60 sm:inline-flex`}
+              >
+                <span className="flex size-8 items-center justify-center rounded-full bg-primary-light text-caption font-semibold text-ink">{initials(user.name)}</span>
+                Akun saya
+              </Link>
+            ) : (
+              <Link to="/masuk" className={`${pill} hidden border border-white/70 bg-white/30 px-5 text-ink hover:bg-white/60 sm:inline-flex`}>
+                <UserRound size={16} strokeWidth={1.75} aria-hidden /> Masuk
+              </Link>
+            )}
+            <Link to="/mentor" className={`${pill} hidden bg-ink px-5 text-white hover:bg-primary-dark md:inline-flex`}>
+              Mulai konsultasi <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden />
             </Link>
             <button
               type="button"
@@ -137,7 +138,7 @@ export default function SiteNavbar() {
 
         {open && (
           <div id="mobile-menu" className={`${glass} mt-2 flex flex-col gap-1 rounded-3xl p-3 lg:hidden`}>
-            {[...navLinks, aboutLink].map((l) => (
+            {navLinks.map((l) => (
               <Link
                 key={l.to}
                 onClick={() => setOpenFor(null)}
@@ -150,7 +151,10 @@ export default function SiteNavbar() {
                 {l.label}
               </Link>
             ))}
-            <Link to="/mentor" onClick={() => setOpenFor(null)} className={`${pill} mt-1 inline-flex justify-center bg-ink px-5 text-white`}>
+            <Link to={user ? '/akun' : '/masuk'} onClick={() => setOpenFor(null)} className={`${pill} mt-1 inline-flex justify-center border border-white/70 bg-white/40 px-5 text-ink`}>
+              {user ? 'Akun saya' : 'Masuk'}
+            </Link>
+            <Link to="/mentor" onClick={() => setOpenFor(null)} className={`${pill} inline-flex justify-center bg-ink px-5 text-white`}>
               Mulai konsultasi
             </Link>
           </div>

@@ -13,8 +13,6 @@ export const siteInfo = {
 export const navLinks = [
   { to: '/', label: 'Beranda', end: true },
   { to: '/mentor', label: 'Mentor' },
-  { to: '/mentor?tab=sesi', label: 'Pesanan' },
+  { to: '/mentor?tab=sesi', label: 'Sesi saya' },
+  { to: '/tentang', label: 'Tentang' },
 ]
-
-// Tampil sebagai tombol kaca di kanan navbar (dan sebagai tautan biasa di menu HP)
-export const aboutLink = { to: '/tentang', label: 'Tentang' }

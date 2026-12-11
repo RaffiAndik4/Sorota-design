@@ -17,7 +17,7 @@ export default function ClosingCta() {
           Siap memilih mentor yang sesuai?
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-body text-muted-foreground">
-          Pilih topik masalah bisnismu, lihat profil mentornya, lalu booking sesi 1-on-1.
+          Pilih topik masalah bisnismu, lihat profil mentornya, lalu pesan sesi 1-on-1.
         </p>
         <Link
           to="/mentor"

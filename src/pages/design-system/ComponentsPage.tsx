@@ -243,7 +243,6 @@ export default function ComponentsPage() {
             topics={["Harga & HPP", "Promosi"]}
             price="Rp 75.000"
             href="/design-system/components"
-            bookHref="/design-system/components"
             tone={0}
             rating={4.8}
             reviews={24}
@@ -255,7 +254,6 @@ export default function ComponentsPage() {
             topics={["Keuangan"]}
             price="Rp 90.000"
             href="/design-system/components"
-            bookHref="/design-system/components"
             tone={2}
           />
         </div>

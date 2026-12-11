@@ -66,6 +66,8 @@ function Newsletter() {
           type="email"
           inputMode="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
           value={email}
           onChange={(e) => {
             setEmail(e.target.value)

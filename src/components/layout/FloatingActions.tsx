@@ -8,7 +8,9 @@ export default function FloatingActions() {
   const [showTop, setShowTop] = useState(false)
   // Hanya halaman profil mentor yang punya bilah booking tetap di bawah (HP)
   const { pathname } = useLocation()
-  const hasBottomBar = /^\/mentor\/[^/]+$/.test(pathname)
+  const hasBottomBar = /^\/mentor\/[^/]+(\/pesan(\/kebutuhan)?)?$/.test(pathname)
+  // Halaman pesan di HP sudah padat; tombol bantuan cukup tampil di layar lebar
+  const onBooking = /^\/(mentor\/[^/]+(\/pesan(\/kebutuhan)?|\/ulasan)?|pesanan\/[^/]+(\/bayar|\/instruksi)?)$/.test(pathname)
 
   useEffect(() => {
     let raf = 0
@@ -34,7 +36,7 @@ export default function FloatingActions() {
 
   return (
     // Di HP dekat bawah (bottom-10); di profil mentor lebih tinggi agar tidak menutupi bilah booking
-    <div className={`fixed right-4 z-40 flex flex-col items-end gap-3 sm:right-6 lg:bottom-6 ${hasBottomBar ? 'bottom-24' : 'bottom-10'}`}>
+    <div className={`fixed right-4 z-40 flex flex-col items-end gap-3 sm:right-6 lg:bottom-6 ${hasBottomBar ? 'bottom-24' : 'bottom-10'} ${onBooking ? 'hidden' : ''}`}>
       <button
         type="button"
         onClick={toTop}

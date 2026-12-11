@@ -13,20 +13,31 @@ export default function Select<T extends string>({
   options,
   onChange,
   className = "",
+  placeholder,
+  invalid = false,
+  valid = false,
+  pill = true,
 }: {
   label: string;
   value: T;
   options: SelectOption<T>[];
   onChange: (v: T) => void;
   className?: string;
+  /** Teks saat belum ada pilihan (value tidak cocok dengan opsi mana pun) */
+  placeholder?: string;
+  /** Tandai merah bila pilihan wajib belum diisi */
+  invalid?: boolean;
+  /** Garis hijau bila pilihan wajib sudah diisi */
+  valid?: boolean;
+  /** true: bentuk pil (filter). false: sudut kotak seperti kolom form */
+  pill?: boolean;
 }) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const selectedIndex = Math.max(
-    0,
-    options.findIndex((o) => o.value === value),
-  );
+  const found = options.findIndex((o) => o.value === value);
+  const empty = found < 0 && placeholder !== undefined;
+  const selectedIndex = Math.max(0, found);
   const [active, setActive] = useState(selectedIndex);
 
   // Klik di luar menutup daftar
@@ -103,15 +114,25 @@ export default function Select<T extends string>({
         aria-activedescendant={open ? `${id}-opt-${active}` : undefined}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKeyDown}
-        className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-full border bg-card pr-3.5 pl-4 text-small font-medium text-ink transition-[border-color,box-shadow] duration-200 ${
-          open
-            ? "border-primary-darker shadow-md"
-            : "border-border hover:bg-muted"
+        className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-darker/15 ${pill ? "rounded-full" : "rounded-lg"} border bg-card pr-3.5 pl-4 text-small font-medium text-ink transition-[border-color,box-shadow] duration-200 ${
+          invalid
+            ? "border-2 border-destructive bg-destructive-subtle/30"
+            : valid
+              ? "border-2 border-primary-darker"
+              : open
+              ? "border-primary-darker shadow-md"
+              : "border-border hover:bg-muted"
         }`}
+        aria-invalid={invalid || undefined}
       >
-        <span id={`${id}-value`} className="truncate">
-          {options[selectedIndex].label}
+        <span id={`${id}-value`} className={`truncate ${empty ? "font-normal text-muted-foreground" : ""}`}>
+          {empty ? placeholder : options[selectedIndex].label}
         </span>
+        {valid && (
+          <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-darker text-white" aria-hidden>
+            <Check size={13} strokeWidth={3} />
+          </span>
+        )}
         <ChevronDown
           size={18}
           strokeWidth={1.75}
@@ -138,7 +159,7 @@ export default function Select<T extends string>({
                 onMouseEnter={() => setActive(i)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => choose(i)}
-                className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-small ${
+                className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-darker/15 rounded-xl px-3 text-small ${
                   i === active ? "bg-primary-subtle" : ""
                 } ${selected ? "font-semibold text-ink" : "font-medium text-ink"}`}
               >

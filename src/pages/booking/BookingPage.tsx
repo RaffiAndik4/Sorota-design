@@ -1,49 +1,102 @@
-import { Check } from 'lucide-react'
+import Modal from '../../components/ui/Modal'
+import { BookingSteps } from '../../components/ui/BookingSteps'
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock, Star, Video } from 'lucide-react'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import PageIntro from '../../components/layout/PageIntro'
 import Avatar from '../../components/ui/Avatar'
-import Breadcrumb from '../../components/ui/Breadcrumb'
 import Button from '../../components/ui/Button'
 import { buttonClasses } from '../../components/ui/buttonStyles'
-import { Chip } from '../../components/ui/Badge'
 import Field from '../../components/ui/Field'
-import { getMentor, mentorSlots } from '../../data/mentors'
+import Select from '../../components/ui/Select'
+import { useReviewStats } from '../../data/reviews'
+import { getMentor, mentorDays } from '../../data/mentors'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { formatSlot, rupiah } from '../../lib/format'
-import { addOrder } from '../../lib/ordersStore'
+import { useUser } from '../../lib/authStore'
+import { fieldStatus, formatPhone, waHint, waOk } from '../../lib/validate'
+import { clearDraft, readDraft, saveDraft } from '../../lib/bookingDraft'
+import { dayParts, formatRange, formatSlot, formatTime, formatRating } from '../../lib/format'
+import { addOrder, takenSlots, updateOrder, useOrder } from '../../lib/ordersStore'
 
-type Values = { nama: string; usaha: string; email: string; kebutuhan: string }
-type Errors = Partial<Record<keyof Values, string>>
+// Jumlah tanggal yang tampil sebagai chip; sisanya lewat kalender
+const CHIPS = 4
+const formatDay = (iso: string) => new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso))
+const formatDateLong = (iso: string) => new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso))
 
-// Pesan error: sebut apa yang salah dan cara memperbaikinya.
-function validate(v: Values): Errors {
+// Kendala umum UMKM; dipilih, bukan diketik
+const topics = [
+  'Modal dan pendanaan',
+  'Keuangan dan pembukuan',
+  'Pemasaran dan promosi',
+  'Penjualan online',
+  'Menu dan produk',
+  'Operasional dan karyawan',
+  'Legalitas dan perizinan',
+  'Strategi mengembangkan usaha',
+]
+
+type Values = { kebutuhan: string; whatsapp: string; usaha: string }
+type Errors = Partial<Record<keyof Values | 'slot', string>>
+
+const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
+
+function validateData(v: Values): Errors {
   const e: Errors = {}
-  if (!v.nama.trim()) e.nama = 'Nama belum diisi. Tulis nama lengkapmu supaya mentor bisa menyapamu.'
-  if (!v.usaha.trim()) e.usaha = 'Nama usaha belum diisi. Contoh: Warung Kopi Senja.'
-  if (!v.email.trim()) e.email = 'Email belum diisi. Kami kirim status booking dan link Google Meet ke email ini.'
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email.trim())) e.email = 'Format email belum benar. Tulis lengkap, contoh: nama@gmail.com.'
-  if (!v.kebutuhan.trim()) e.kebutuhan = 'Kebutuhan belum diisi. Ceritakan singkat apa yang ingin kamu bahas, contoh: ingin menghitung harga pokok menu.'
+  if (!topics.includes(v.kebutuhan)) e.kebutuhan = 'Pilih topik yang ingin dibahas.'
+  if (!waOk(v.whatsapp)) e.whatsapp = 'Nomor belum sesuai. Contoh: 0812-3456-7890'
   return e
 }
 
-const steps = ['Isi data diri', 'Pilih jadwal', 'Periksa dan kirim']
-
-export default function BookingPage() {
+/**
+ * Satu tujuan per layar:
+ *   /mentor/:id/pesan            → Pilih tanggal & jam
+ *   /mentor/:id/pesan/kebutuhan  → Ceritakan kebutuhan
+ *   /pesanan/:id/bayar           → Periksa dan bayar (PaymentPage)
+ * Dengan ?ubah=<kode pesanan>, layar ini mengubah pesanan yang belum dibayar lalu kembali ke layar bayar.
+ */
+export default function BookingPage({ step }: { step: 'jadwal' | 'kebutuhan' }) {
   const { id } = useParams()
+  const [params] = useSearchParams()
   const mentor = getMentor(id)
+  const user = useUser()
   const navigate = useNavigate()
-  usePageTitle(mentor ? `Booking sesi · ${mentor.name}` : 'Booking sesi')
+  const stats = useReviewStats()
+  const editing = useOrder(params.get('ubah') ?? undefined)
+  const editOk = Boolean(editing && editing.owner === user?.email && editing.status === 'belum_dibayar' && editing.mentorId === mentor?.id)
+  usePageTitle(step === 'jadwal' ? 'Pilih jadwal' : 'Ceritakan kebutuhan')
 
-  const slots = useMemo(() => (mentor ? mentorSlots(mentor) : []), [mentor])
-  const [values, setValues] = useState<Values>({ nama: '', usaha: '', email: '', kebutuhan: '' })
+  const draft = mentor ? readDraft(mentor.id) : {}
+  const start = editOk && editing ? { slot: editing.slot, kebutuhan: editing.need, whatsapp: editing.whatsapp, usaha: editing.business } : draft
+
+  const days = useMemo(() => {
+    if (!mentor) return []
+    // Jam pesanan yang sedang diubah tetap bisa dipilih lagi
+    const taken = takenSlots(mentor.id).filter((s) => s !== (editOk ? editing?.slot : undefined))
+    return mentorDays(mentor).map((d) => ({ ...d, slots: d.times.map((t) => ({ iso: t, free: !taken.includes(t) })) }))
+  }, [mentor, editOk, editing?.slot])
+
+  const [slot, setSlot] = useState(start.slot ?? '')
+  const [day, setDay] = useState(() => {
+    if (start.slot) return days.find((d) => sameDay(d.day, start.slot!))?.day ?? days[0]?.day ?? ''
+    return days.find((d) => d.slots.some((s) => s.free))?.day ?? days[0]?.day ?? ''
+  })
+  const [values, setValues] = useState<Values>({
+    kebutuhan: start.kebutuhan ?? '',
+    whatsapp: formatPhone(start.whatsapp ?? user?.whatsapp ?? ''),
+    usaha: start.usaha ?? user?.business ?? '',
+  })
   const [errors, setErrors] = useState<Errors>({})
-  const [slot, setSlot] = useState<string>(slots[0] ?? '')
   const formRef = useRef<HTMLFormElement>(null)
+  const [calOpen, setCalOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [calMonth, setCalMonth] = useState(() => {
+    const d = new Date(day || Date.now())
+    return new Date(d.getFullYear(), d.getMonth(), 1)
+  })
 
-  if (!mentor) {
+  if (!mentor || !user) {
     return (
-      <PageIntro title="Mentor tidak ditemukan" intro="Pilih mentor dulu sebelum booking sesi.">
+      <PageIntro title="Mentor tidak ditemukan" intro="Pilih mentor dulu sebelum memesan sesi.">
         <Link to="/mentor" className={`${buttonClasses('primary', 'md')} mt-6`}>
           Lihat semua mentor
         </Link>
@@ -51,181 +104,391 @@ export default function BookingPage() {
     )
   }
 
-  const dataComplete = Object.keys(validate(values)).length === 0
-  const current = !dataComplete ? 0 : !slot ? 1 : 2
+  const base = `/mentor/${mentor.id}/pesan`
+  const payTo = editOk && editing ? `/pesanan/${editing.id}/bayar` : ''
+  // Layar kebutuhan butuh jadwal; bila dibuka langsung tanpa jadwal, kembali ke layar jadwal
+  if (step === 'kebutuhan' && !slot) return <Navigate to={base} replace />
+
+  const stat = stats(mentor.id)
+  const current = days.find((d) => d.day === day)
+  // Tombol utama abu-abu sampai isian layar ini lengkap
+  const ready = step === 'jadwal' ? Boolean(slot) : Object.keys(validateData(values)).length === 0
+
+  const later = Boolean(day) && !days.slice(0, CHIPS).some((d) => d.day === day)
+
+  const groups = [
+    { label: 'Pagi', until: 12 },
+    { label: 'Siang', until: 15 },
+    { label: 'Sore', until: 18 },
+    { label: 'Malam', until: 24 },
+  ]
+    .map((p, i, all) => ({ label: p.label, slots: (current?.slots ?? []).filter(({ iso }) => new Date(iso).getHours() < p.until && new Date(iso).getHours() >= (all[i - 1]?.until ?? 0)) }))
+    .filter((g) => g.slots.length)
+
+  // Ganti tanggal: jam yang sudah dipilih direset supaya dipilih ulang
+  const chooseDay = (d: string) => {
+    if (d === day) return
+    setDay(d)
+    setSlot('')
+    if (!editOk) saveDraft(mentor.id, { slot: '' })
+    setCalOpen(false)
+  }
+
+  const focusError = () => requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-error="true"]')?.focus())
+
+  const pickSlot = (iso: string) => {
+    setSlot(iso)
+    if (!editOk) saveDraft(mentor.id, { slot: iso })
+    setErrors({})
+  }
 
   const change = (key: keyof Values) => (e: { target: { value: string } }) => {
     const next = { ...values, [key]: e.target.value }
     setValues(next)
-    // Hapus error saat isiannya sudah diperbaiki
-    if (errors[key] && !validate(next)[key]) setErrors((p) => ({ ...p, [key]: undefined }))
+    if (!editOk) saveDraft(mentor.id, { [key]: e.target.value })
+    // Setelah sempat salah, pesan error ikut diperbarui sambil mengetik
+    if (errors[key]) setErrors((p) => ({ ...p, [key]: validateData(next)[key] }))
   }
+
+  // Cek saat kolom ditinggalkan: kosong atau salah ketik langsung ditandai merah
+  // Nomor WA: centang bila sesuai, silang bila sudah diketik tapi belum sesuai, kosong tanpa tanda. Tidak ada warna merah.
+  const waStatus = fieldStatus(values.whatsapp, waOk(values.whatsapp))
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const errs = validate(values)
-    if (Object.keys(errs).length) {
-      setErrors(errs)
-      // Isian tetap tersimpan; fokus ke kolom pertama yang bermasalah
-      requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
-      return
+    // Tutup keyboard HP sebelum pindah halaman (iOS kadang membiarkannya terbuka)
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    if (step === 'jadwal') {
+      if (!slot) {
+        setErrors({ slot: 'Pilih tanggal lalu jam sesi dulu.' })
+        return focusError()
+      }
+      if (editOk && editing) {
+        updateOrder(editing.id, { slot })
+        return navigate(payTo, { replace: true })
+      }
+      return navigate(`${base}/kebutuhan`)
     }
-    const order = addOrder({
-      mentorId: mentor.id,
-      name: values.nama.trim(),
-      business: values.usaha.trim(),
-      email: values.email.trim(),
-      need: values.kebutuhan.trim(),
-      slot,
-    })
-    navigate(`/pesanan/${order.id}`, { state: { baru: true } })
+    const err = validateData(values)
+    if (Object.keys(err).length) {
+      setErrors(err)
+      return focusError()
+    }
+    const data = { need: values.kebutuhan.trim(), business: values.usaha.trim(), whatsapp: values.whatsapp.trim() }
+    if (editOk && editing) {
+      updateOrder(editing.id, data)
+      return navigate(payTo, { replace: true })
+    }
+    const order = addOrder({ owner: user.email, mentorId: mentor.id, name: user.name, email: user.email, slot, price: mentor.price, ...data })
+    clearDraft(mentor.id)
+    navigate(`/pesanan/${order.id}/bayar`, { replace: true })
   }
 
-  const rows: [string, string][] = [
-    ['Nama', values.nama.trim()],
-    ['Nama usaha', values.usaha.trim()],
-    ['Email', values.email.trim()],
-    ['Jadwal', slot ? formatSlot(slot) : ''],
-    ['Kebutuhan', values.kebutuhan.trim()],
-  ]
+  const back = step === 'jadwal' ? `/mentor/${mentor.id}` : editOk && editing ? `${base}?ubah=${editing.id}` : base
+  // Keluar dari jadwal saat pesanan belum dibayar: ingatkan dulu
+  const leaveWarn = step === 'jadwal' && editOk && Boolean(editing)
+  const title = step === 'jadwal' ? 'Jadwalkan sesi' : 'Ceritakan kebutuhanmu'
+  const cta = editOk ? 'Simpan' : step === 'jadwal' ? 'Pesan' : 'Lanjut bayar'
 
   return (
-    <>
-      <PageIntro
-        breadcrumb={<Breadcrumb items={[{ label: 'Mentor', to: '/mentor' }, { label: mentor.name, to: `/mentor/${mentor.id}` }, { label: 'Booking sesi' }]} />}
-        title="Booking sesi"
-      >
-        <ol aria-label="Tahap booking" className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          {steps.map((s, i) => {
-            const state = i < current ? 'done' : i === current ? 'current' : 'todo'
-            return (
-              <li key={s} aria-current={state === 'current' ? 'step' : undefined} className="flex items-center gap-3 sm:gap-4">
-                <span
-                  className={`flex size-8 shrink-0 items-center justify-center rounded-full text-caption font-semibold ${
-                    state === 'done'
-                      ? 'bg-primary-darker text-white'
-                      : state === 'current'
-                        ? 'border-2 border-primary-darker bg-card text-primary-dark'
-                        : 'bg-muted text-muted-foreground'
-                  }`}
-                >
-                  {state === 'done' ? <Check size={16} aria-hidden /> : i + 1}
-                </span>
-                <span className={`text-small ${state === 'todo' ? 'text-muted-foreground' : 'font-semibold text-ink'}`}>{s}</span>
-                {i < steps.length - 1 && <span aria-hidden className="hidden h-px w-12 bg-border sm:block" />}
+    <form ref={formRef} onSubmit={submit} noValidate className="min-h-dvh bg-muted/40 pt-20 pb-28 lg:pb-10">
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+      <div className="min-w-0">
+        {/* Kepala: kembali + judul + tahap */}
+        <div className="flex items-center gap-3">
+          {leaveWarn ? (
+            <button type="button" onClick={() => setLeaving(true)} aria-label="Kembali ke profil mentor" className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink hover:bg-muted">
+              <ArrowLeft size={18} aria-hidden />
+            </button>
+          ) : (
+            <Link
+              to={back}
+              aria-label={step === 'jadwal' ? 'Kembali ke profil mentor' : 'Kembali ke pilih jadwal'}
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink hover:bg-muted"
+            >
+              <ArrowLeft size={18} aria-hidden />
+            </Link>
+          )}
+          <h1 className="text-body font-semibold text-ink sm:text-h3">{title}</h1>
+        </div>
+        <BookingSteps current={step === 'jadwal' ? 0 : 1} links={[step === 'kebutuhan' ? back : undefined]} />
+
+        {/* Kartu mentor ringkas (desktop: pindah ke panel kanan) */}
+        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-border bg-card p-3 lg:hidden">
+          <Avatar name={mentor.name} size={44} tone={mentor.index} src={mentor.photo} pos={mentor.photoPos} />
+          <div className="min-w-0 flex-1">
+            <p className="text-small font-semibold text-ink">{mentor.name}</p>
+            <ul className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted-foreground">
+              {stat.rating !== undefined && (
+                <li className="flex items-center gap-1">
+                  <Star size={13} className="fill-amber-400 text-amber-500" aria-hidden />
+                  {formatRating(stat.rating)}
+                </li>
+              )}
+              <li className="flex items-center gap-1">
+                <Clock size={13} aria-hidden /> {mentor.durationMin} menit
               </li>
-            )
-          })}
-        </ol>
-      </PageIntro>
-
-      <form ref={formRef} onSubmit={submit} noValidate className="px-4 pb-24 sm:px-8">
-        <div className="mx-auto grid max-w-6xl items-start gap-6 lg:grid-cols-[1fr_380px]">
-          <div className="flex flex-col gap-6">
-            <section aria-labelledby="langkah1" className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
-              <h2 id="langkah1" className="text-h3 text-ink">
-                Langkah 1 · Data diri
-              </h2>
-              <div className="mt-6 flex flex-col gap-6">
-                <Field
-                  label="Nama"
-                  placeholder="Masukkan nama lengkap"
-                  helper="Sesuai nama yang akan dipakai di sesi."
-                  autoComplete="name"
-                  value={values.nama}
-                  onChange={change('nama')}
-                  error={errors.nama}
-                />
-                <Field
-                  label="Nama usaha"
-                  placeholder="Contoh: Warung Kopi Senja"
-                  autoComplete="organization"
-                  value={values.usaha}
-                  onChange={change('usaha')}
-                  error={errors.usaha}
-                />
-                <Field
-                  label="Email"
-                  type="email"
-                  inputMode="email"
-                  placeholder="nama@email.com"
-                  helper="Status booking dan link Google Meet dikirim ke email ini."
-                  autoComplete="email"
-                  value={values.email}
-                  onChange={change('email')}
-                  error={errors.email}
-                />
-                <Field
-                  label="Kebutuhan mentoring"
-                  multiline
-                  placeholder="Ceritakan kebutuhan usahamu"
-                  helper="Contoh: ingin menghitung harga pokok menu."
-                  value={values.kebutuhan}
-                  onChange={change('kebutuhan')}
-                  error={errors.kebutuhan}
-                />
-              </div>
-            </section>
-
-            <section aria-labelledby="langkah2" className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
-              <h2 id="langkah2" className="text-h3 text-ink">
-                Langkah 2 · Pilihan jadwal <span className="font-normal text-muted-foreground">(usulan sementara)</span>
-              </h2>
-              <p className="mt-2 text-small text-muted-foreground">Pilih satu jadwal. Mentor akan mengonfirmasi atau menyesuaikan jadwal.</p>
-              <div role="group" aria-label="Pilihan jadwal" className="mt-5 flex flex-wrap gap-2.5">
-                {slots.map((s) => (
-                  <Chip key={s} selected={slot === s} onClick={() => setSlot(s)}>
-                    {formatSlot(s)}
-                  </Chip>
-                ))}
-              </div>
-            </section>
+              <li className="flex items-center gap-1">
+                <Video size={13} aria-hidden /> Google Meet
+              </li>
+            </ul>
           </div>
+        </div>
 
-          {/* Ringkasan: kartu tetap di desktop */}
-          <aside aria-labelledby="ringkasan" className="rounded-2xl border border-border bg-card p-6 shadow-md lg:sticky lg:top-28">
-            <h2 id="ringkasan" className="text-h3 text-ink">
-              Ringkasan booking
+        {step === 'jadwal' ? (
+          <section aria-labelledby="judul-jadwal" className="mt-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <h2 id="judul-jadwal" className="sr-only">
+              Pilih tanggal dan jam
             </h2>
-            <div className="mt-5 flex items-center gap-3 border-b border-border pb-5">
+
+            <div role="radiogroup" aria-label="Tanggal" className="grid grid-cols-5 gap-2">
+              {days.slice(0, CHIPS).map((d, i) => {
+                const { wd, d: num, m } = dayParts(d.day)
+                const name = i === 0 ? 'Hari ini' : i === 1 ? 'Besok' : wd
+                const free = d.slots.filter((s) => s.free).length
+                const on = d.day === day
+                return (
+                  <button
+                    key={d.day}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={`${name}, ${num} ${m}${free ? '' : ', penuh'}`}
+                    disabled={free === 0}
+                    onClick={() => chooseDay(d.day)}
+                    className={`flex min-w-0 flex-col items-center rounded-xl border py-2 transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${
+                      on ? 'border-primary-darker bg-primary-subtle text-primary-darker' : 'border-border bg-card text-ink hover:bg-muted'
+                    }`}
+                  >
+                    <span className="truncate text-caption">{name}</span>
+                    <span className="text-body leading-tight font-semibold">{num}</span>
+                  </button>
+                )
+              })}
+              <button
+                type="button"
+                aria-expanded={calOpen}
+                aria-label={later ? `Kalender, terpilih ${formatDateLong(day)}` : 'Pilih tanggal lain dari kalender'}
+                aria-controls="kalender"
+                onClick={() => setCalOpen((o) => !o)}
+                className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border py-2 text-caption font-medium transition-colors duration-200 ${
+                  calOpen || later ? 'border-primary-darker bg-primary-subtle text-primary-darker' : 'border-border bg-card text-ink hover:bg-muted'
+                }`}
+              >
+                <CalendarDays size={20} aria-hidden />
+                {/* Tanggal di luar 4 hari pertama tampil di tombol kalender */}
+                {later ? `${dayParts(day).d} ${dayParts(day).m}` : 'Lainnya'}
+              </button>
+            </div>
+
+            {calOpen && <Calendar id="kalender" month={calMonth} setMonth={setCalMonth} days={days} selected={day} onPick={chooseDay} />}
+
+            <div className="mt-4 flex flex-col gap-4">
+              {groups.map((g) => (
+                <div key={g.label}>
+                  <h3 className="text-caption font-semibold text-muted-foreground">{g.label}</h3>
+                  <div role="radiogroup" aria-label={`Jam ${g.label.toLowerCase()}`} className="mt-2 grid grid-cols-4 gap-2">
+                    {g.slots.map(({ iso, free }) => {
+                      const on = slot === iso
+                      return (
+                        <button
+                          key={iso}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          aria-label={free ? formatSlot(iso) : `${formatSlot(iso)}, sudah dipesan`}
+                          disabled={!free}
+                          onClick={() => pickSlot(iso)}
+                          className={`min-h-11 rounded-xl border text-small tabular-nums transition-colors duration-200 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:line-through ${
+                            on ? 'border-primary-darker bg-primary-subtle font-semibold text-primary-darker' : 'border-border bg-card font-medium text-ink hover:bg-muted'
+                          }`}
+                        >
+                          {formatTime(iso)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+              {!groups.length && <p className="text-small text-muted-foreground">Jadwal hari ini sudah penuh. Pilih tanggal lain.</p>}
+            </div>
+            {errors.slot && (
+              <p role="alert" className="mt-3 text-caption text-ink">
+                {errors.slot}
+              </p>
+            )}
+          </section>
+        ) : (
+          <section aria-label="Kebutuhan mentoring" className="mt-3 flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <div className="flex flex-col gap-1.5">
+              <span aria-hidden className="text-small font-medium text-ink">
+                Apa yang ingin kamu bahas?
+              </span>
+              <Select
+                label="Apa yang ingin kamu bahas?"
+                value={values.kebutuhan}
+                placeholder="Pilih topik"
+                options={topics.map((t) => ({ value: t, label: t }))}
+                onChange={(v) => change('kebutuhan')({ target: { value: v } })}
+                pill={false}
+                valid={topics.includes(values.kebutuhan)}
+              />
+            </div>
+            <Field
+              label="Nama usaha"
+              placeholder="Contoh: Warung Kopi Senja"
+              autoComplete="organization"
+              value={values.usaha}
+              onChange={change('usaha')}
+              optional
+              status={fieldStatus(values.usaha, true)}
+            />
+            <Field
+              label="Nomor WhatsApp"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="0812-3456-7890"
+              labelNote="untuk kirim link Google Meet"
+              badText={waHint(values.whatsapp)}
+              value={values.whatsapp}
+              onChange={(e) => change('whatsapp')({ target: { value: formatPhone(e.target.value) } })}
+              status={waStatus}
+            />
+          </section>
+        )}
+      </div>
+
+      {/* Bilah bawah: jadwal terpilih + tombol utama, selalu terlihat */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur lg:sticky lg:top-24 lg:mt-15 lg:bottom-auto lg:z-auto lg:rounded-2xl lg:border lg:bg-card lg:shadow-md">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:flex-col lg:items-stretch lg:p-5">
+          {/* Desktop: ringkasan pesanan lengkap */}
+          <div className="hidden lg:block">
+            <div className="flex items-center gap-3">
               <Avatar name={mentor.name} size={48} tone={mentor.index} src={mentor.photo} pos={mentor.photoPos} />
-              <div>
-                <p className="text-body font-semibold text-ink">{mentor.name}</p>
-                <p className="text-small text-muted-foreground">{mentor.headline}</p>
+              <div className="min-w-0">
+                <p className="truncate text-body font-semibold text-ink">{mentor.name}</p>
+                {stat.rating !== undefined && (
+                  <p className="flex items-center gap-1 text-caption text-muted-foreground">
+                    <Star size={13} className="fill-amber-400 text-amber-500" aria-hidden />
+                    {formatRating(stat.rating)} ({stat.count})
+                  </p>
+                )}
               </div>
             </div>
-            <dl className="flex flex-col gap-3 border-b border-border py-5 text-small">
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Durasi sesi</dt>
-                <dd className="font-medium text-ink">{mentor.durationMin} menit</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Biaya</dt>
-                <dd className="font-semibold text-ink">{rupiah(mentor.price)}</dd>
-              </div>
-            </dl>
-
-            <h3 className="mt-5 text-small font-semibold text-ink">Periksa sebelum mengirim</h3>
-            <dl className="mt-3 flex flex-col gap-3 text-small">
-              {rows.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4">
-                  <dt className="shrink-0 text-muted-foreground">{k}</dt>
-                  <dd className={`min-w-0 text-right break-words ${v ? 'font-medium text-ink' : 'text-muted-foreground italic'}`}>
-                    {v ? (k === 'Kebutuhan' && v.length > 60 ? `${v.slice(0, 60)}…` : v) : 'Belum diisi'}
-                  </dd>
+            <dl className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-small">
+              {(
+                [
+                  ['Tanggal', slot ? formatDay(slot) : '–'],
+                  ['Jam', slot ? `${formatRange(slot, mentor.durationMin)} WIB` : '–'],
+                  ['Durasi', `${mentor.durationMin} menit`],
+                  ['Format', 'Google Meet'],
+                  ...(step === 'kebutuhan' ? [['Topik', values.kebutuhan || '–']] : []),
+                ] as [string, string][]
+              ).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className={`text-right ${v === '–' ? 'text-muted-foreground' : 'font-medium text-ink'}`}>{v}</dd>
                 </div>
               ))}
             </dl>
-
-            <Button type="submit" size="lg" className="mt-6 w-full">
-              Booking sesi
-            </Button>
-            <p className="mt-4 text-caption leading-relaxed text-muted-foreground">
-              Setelah dikirim, status booking menjadi Menunggu konfirmasi. Mentor merespons dalam 24 jam.
-            </p>
-          </aside>
+          </div>
+          <div className="min-w-0 lg:hidden">
+            {/* Harga baru tampil di layar bayar; di sini cukup jadwal dan durasi */}
+            <p className="truncate text-small font-semibold text-ink">{slot ? `${formatDay(slot)}, ${formatRange(slot, mentor.durationMin)}` : 'Pilih tanggal dan jam'}</p>
+            <p className="text-caption text-muted-foreground">Sesi {mentor.durationMin} menit · Google Meet</p>
+          </div>
+          <Button
+            type="submit"
+            size="lg"
+            disabled={!ready}
+            onMouseDown={(e) => e.preventDefault()}
+            className="min-w-36 shrink-0 lg:w-full disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
+          >
+            {cta}
+          </Button>
         </div>
-      </form>
-    </>
+      </div>
+      </div>
+      <Modal open={leaving} onClose={() => setLeaving(false)} title="Pesananmu belum dibayar">
+        <p className="text-small text-muted-foreground">Jadwalmu belum terkunci. Bayar sekarang supaya tidak diambil orang lain.</p>
+        <div className="flex flex-col gap-2">
+          <Button type="button" size="lg" onClick={() => navigate(payTo, { replace: true })}>
+            Selesaikan pembayaran
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            variant="secondary"
+            className="border-transparent! bg-red-600! text-white! hover:bg-red-700!"
+            onClick={() => {
+              if (editing) updateOrder(editing.id, { status: 'dibatalkan' })
+              navigate('/mentor', { replace: true })
+            }}
+          >
+            Batalkan & ganti mentor
+          </Button>
+        </div>
+      </Modal>
+    </form>
+  )
+}
+
+type Day = { day: string; slots: { iso: string; free: boolean }[] }
+
+/** Kalender bulanan: hanya tanggal yang punya jam kosong yang bisa dipilih. */
+function Calendar({ id, month, setMonth, days, selected, onPick }: { id: string; month: Date; setMonth: (d: Date) => void; days: Day[]; selected: string; onPick: (d: string) => void }) {
+  const y = month.getFullYear()
+  const m = month.getMonth()
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7 // Senin di kolom pertama
+  const total = new Date(y, m + 1, 0).getDate()
+  const find = (n: number) => days.find((d) => new Date(d.day).toDateString() === new Date(y, m, n).toDateString())
+  const months = days.map((d) => new Date(d.day).getFullYear() * 12 + new Date(d.day).getMonth())
+  const cur = y * 12 + m
+  const title = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(month)
+
+  return (
+    <div id={id} className="mt-3 rounded-xl border border-border p-3">
+      <div className="flex items-center justify-between">
+        <button type="button" aria-label="Bulan sebelumnya" disabled={cur <= Math.min(...months)} onClick={() => setMonth(new Date(y, m - 1, 1))} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-30">
+          <ChevronLeft size={18} aria-hidden />
+        </button>
+        <p className="text-small font-semibold text-ink capitalize" aria-live="polite">
+          {title}
+        </p>
+        <button type="button" aria-label="Bulan berikutnya" disabled={cur >= Math.max(...months)} onClick={() => setMonth(new Date(y, m + 1, 1))} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-30">
+          <ChevronRight size={18} aria-hidden />
+        </button>
+      </div>
+      <div className="mt-2 grid grid-cols-7 gap-1 text-center">
+        {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((w) => (
+          <span key={w} className="text-caption text-muted-foreground">
+            {w}
+          </span>
+        ))}
+        {Array.from({ length: lead }, (_, i) => (
+          <span key={`k${i}`} />
+        ))}
+        {Array.from({ length: total }, (_, i) => {
+          const d = find(i + 1)
+          const ok = Boolean(d && d.slots.some((s) => s.free))
+          const on = Boolean(d && d.day === selected)
+          return (
+            <button
+              key={i}
+              type="button"
+              disabled={!ok}
+              aria-pressed={on}
+              onClick={() => d && onPick(d.day)}
+              className={`mx-auto flex size-10 items-center justify-center rounded-full text-small tabular-nums transition-colors ${
+                on ? 'bg-primary-darker font-semibold text-white' : ok ? 'font-semibold text-primary-darker hover:bg-primary-subtle' : 'text-muted-foreground/60'
+              }`}
+            >
+              {i + 1}
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }

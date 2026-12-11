@@ -21,7 +21,7 @@ function PickMentor() {
       />
 
       <img
-        src="/images/mentors/afdal-adam.webp"
+        src="/images/mentors/mentor-07.jpg"
         alt=""
         width={800}
         height={800}
@@ -101,11 +101,11 @@ function BookSession() {
           </div>
         </div>
         <div className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-primary-darker text-body font-semibold text-white">
-          Booking sesi
+          Pesan sesi
         </div>
         <p className="mt-4 flex gap-2 text-caption leading-relaxed text-muted-foreground">
           <Info size={14} strokeWidth={1.75} className="mt-0.5 shrink-0" />
-          Booking diteruskan ke mentor untuk dikonfirmasi. Mentor merespons dalam 24 jam.
+          Bayar, sesi langsung terjadwal, link Google Meet langsung terkirim.
         </p>
       </div>
     </div>
@@ -157,13 +157,13 @@ const steps: { title: string; text: ReactNode; illustration: ReactNode; chip: st
     ),
   },
   {
-    title: 'Booking sesi',
-    chip: 'Tanpa daftar akun',
+    title: 'Pesan dan bayar sesi',
+    chip: 'Masuk dengan email/Google',
     illustration: <BookSession />,
     text: (
       <>
-        Pilih <B>jadwal</B> dan isi kebutuhanmu. <B>Tanpa daftar akun</B>, cukup nama usaha dan email. Mentor merespons
-        dalam <B>24 jam</B>.
+        Masuk akun, pilih <B>jadwal kosong</B>, ceritakan kebutuhanmu, lalu <B>bayar</B>. Sesi langsung terjadwal dan link{' '}
+        <B>Google Meet</B> langsung terkirim.
       </>
     ),
   },

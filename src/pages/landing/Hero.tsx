@@ -74,6 +74,9 @@ function Backdrop() {
   )
 }
 
+// Cukup 5 foto di hero (campuran pria/wanita); jumlah total tetap ditulis di bawahnya
+const heroMentors = [0, 8, 2, 11, 4].map((i) => mentors[i]).filter(Boolean)
+
 export default function Hero() {
   return (
     <section
@@ -110,7 +113,7 @@ export default function Hero() {
         {/* Foto mentor bertumpuk di bawah pencarian. Teks memakai jumlah mentor yang benar-benar ada, bukan angka klaim. */}
         <div className="mt-12 flex flex-col items-center gap-1.5 sm:mt-4 lg:relative lg:top-12">
           <ul className="flex -space-x-2" aria-hidden>
-            {mentors.map((m) => (
+            {heroMentors.map((m) => (
               <li key={m.id}>
                 <Avatar name={m.name} size={32} tone={m.index} src={m.photo} pos={m.photoPos} className="ring-2 ring-white" />
               </li>
