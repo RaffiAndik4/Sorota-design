@@ -41,7 +41,7 @@ export default function Field(props: FieldProps) {
   const describedBy = [helper || badText ? helpId : null, error ? errId : null].filter(Boolean).join(' ') || undefined
 
   // Fokus: ganti outline berjarak (terlihat dobel dengan garis hijau) jadi pendaran yang menempel di garis kolom
-  const cls = `w-full rounded-lg bg-card px-3 focus-visible:outline-none focus:ring-4 focus:ring-primary-darker/15 text-body text-ink placeholder:text-muted-foreground transition-colors duration-200 disabled:cursor-not-allowed disabled:bg-muted ${
+  const cls = `w-full rounded-lg bg-muted/60 px-3 focus:bg-card focus-visible:outline-none focus:ring-4 focus:ring-primary-darker/15 text-body text-ink placeholder:text-muted-foreground transition-colors duration-200 disabled:cursor-not-allowed disabled:bg-muted ${
     error
       ? 'border-2 border-destructive bg-destructive-subtle/30 focus:outline-destructive'
       : status === 'ok'

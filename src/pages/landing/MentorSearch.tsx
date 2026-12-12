@@ -46,7 +46,7 @@ export default function MentorSearch() {
           {query === '' && (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-y-0 left-0 flex items-center overflow-hidden whitespace-nowrap text-small text-muted-foreground sm:text-body"
+              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-nowrap text-small text-muted-foreground sm:text-body"
             >
               <span>Cari mentor untuk&nbsp;</span>
               <span className="text-ink">{shown}</span>

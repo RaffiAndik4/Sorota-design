@@ -113,7 +113,7 @@ export default function OrdersList() {
       {/* Bungkus flex seperti filter kategori di Eksplor, supaya lebar baris chip terkunci ke layar dan bisa digeser */}
       <div className="flex min-w-0 flex-col">
       <ChipScroller label="Saring berdasarkan status" watch={filter}>
-        <ul className="flex w-max gap-2 px-4 sm:px-8 lg:px-0">
+        <ul className="flex w-max gap-2">
           {tabs.map((t) => (
             <li key={t.id} className="snap-start">
               <Chip selected={filter === t.id} onClick={() => setFilter(t.id)}>

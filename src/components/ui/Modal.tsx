@@ -6,13 +6,15 @@ type ModalProps = {
   onClose: () => void
   title: string
   children: ReactNode
+  /** HP: muncul dari bawah (bottom sheet). Desktop tetap di tengah. */
+  sheet?: boolean
 }
 
 /**
  * Dialog bawaan browser (<dialog>): fokus pindah ke dalam dialog, Tab terkunci di dalamnya,
  * Escape menutup, dan fokus kembali ke tombol pemicu saat ditutup.
  */
-export default function Modal({ open, onClose, title, children }: ModalProps) {
+export default function Modal({ open, onClose, title, children, sheet }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -28,11 +30,11 @@ export default function Modal({ open, onClose, title, children }: ModalProps) {
       aria-labelledby="modal-title"
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-card p-0 text-ink shadow-lg backdrop:bg-ink/40"
+      className={`bg-card p-0 text-ink shadow-lg backdrop:bg-ink/40 ${sheet ? "mx-0 mt-auto mb-0 w-full max-w-none rounded-t-3xl sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-md sm:rounded-2xl" : "m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl"}`}
     >
-      <div className="flex flex-col gap-4 p-6">
+      <div className={`flex flex-col ${sheet ? "gap-3 p-5" : "gap-4 p-6"}`}>
         <div className="flex items-start justify-between gap-4">
-          <h2 id="modal-title" className="text-h3">
+          <h2 id="modal-title" className={sheet ? "text-body font-semibold" : "text-h3"}>
             {title}
           </h2>
           <button

@@ -5,7 +5,7 @@ import MentorSearch from './MentorSearch'
 // Copy mengikuti docs/brand-guideline.md dan docs/sitemap-user-flow.md.
 // Tidak ada angka rating/ulasan/anggota karena belum ada data nyata.
 const copy = {
-  sub: 'Dapatkan sudut pandang baru dari mentor berpengalaman. Bahas kendala bisnismu dan temukan langkah selanjutnya bersama Sorota.',
+  sub: 'Lihat profil dan ulasan mentor, lalu bahas kendala bisnismu lewat sesi 1-on-1 di Google Meet.',
 }
 
 // Latar: deretan pita vertikal bertepi tegas dengan garis tipis di antaranya. Di dalam tiap pita ada gradasi warna
@@ -87,25 +87,13 @@ export default function Hero() {
       <Backdrop />
 
       <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-5 px-4 pt-24 pb-6 text-center sm:gap-8 sm:px-8 sm:pb-16">
-        {/* HP: huruf besar, lima baris yang dipenggal manual. Layar sm ke atas: tiga baris. */}
+        {/* Pesan utama dipindah dari halaman Mentor: satu kalimat yang langsung menjawab "apa yang saya lakukan di sini" */}
         <h1
           id="hero-title"
-          className="text-[length:min(9vw,2.5rem)] leading-[1.18] font-bold tracking-tight text-ink sm:text-[length:min(calc((100vw-5rem)/14),3.5rem)] sm:leading-[1.2] sm:whitespace-nowrap"
+          className="max-w-5xl text-[length:min(10.5vw,2.875rem)] leading-[1.1] font-extrabold tracking-tight text-balance text-ink sm:text-[length:min(calc((100vw-5rem)/11),4.5rem)]"
         >
-          <span className="sm:block">
-            <b>Hadapi Tantangan <br className="sm:hidden" />
-            Bisnis</b>{' '}
-          </span>
-          <span className="sm:block">
-            <b>Bersama <br className="sm:hidden" />
-            Mentor yang Tepat.</b>
-          </span>
-          <span className="block text-primary-darker">
-            Temukan Arah <br className="sm:hidden" />
-            Bisnismu.
-          </span>
+          Pilih mentor yang <span className="text-primary-darker">paling ngerti</span> bisnismu.
         </h1>
-
         <p className="max-w-2xl text-body text-muted-foreground md:text-lg">{copy.sub}</p>
 
         <MentorSearch />

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../../components/ui/Avatar'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import { useReviewStats } from '../../data/reviews'
 import { getMentor } from '../../data/mentors'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -11,6 +12,7 @@ import { useUser } from '../../lib/authStore'
 import { SERVICE_FEE, orderTotal } from '../../lib/fees'
 import { formatSlot, rupiah, formatRating } from '../../lib/format'
 import { createBill, useOrder } from '../../lib/ordersStore'
+import { sessionRules } from '../../lib/sessionRules'
 import { groupOf, methodLabel, payGroups, type PayGroup } from '../../lib/payMethods'
 
 const groupIcon = { qris: QrCode, va: Building2, ewallet: Smartphone }
@@ -25,6 +27,8 @@ export default function PaymentPage() {
   const navigate = useNavigate()
   const [method, setMethod] = useState(order?.payMethod || 'QRIS')
   const [open, setOpen] = useState<PayGroup>(groupOf(order?.payMethod))
+  // Aturan sesi (termasuk batal & refund) dibaca dulu sebelum tagihan dibuat
+  const [rulesOpen, setRulesOpen] = useState(false)
   usePageTitle('Pembayaran')
 
   if (!order || !mentor || order.owner !== user?.email) return <Navigate to="/mentor?tab=sesi" replace />
@@ -40,13 +44,13 @@ export default function PaymentPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-muted/40 pt-20 pb-28 lg:pb-10">
+    <div className="min-h-dvh bg-muted/40 pt-24 sm:pt-28 pb-28 lg:pb-10">
       <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
       <div className="flex min-w-0 flex-col gap-3">
         {/* Kepala: kembali + judul */}
-        <div className="flex items-center gap-3">
-          <Link to={edit('/kebutuhan')} aria-label="Kembali ke cerita kebutuhan" className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink hover:bg-muted">
-            <ArrowLeft size={18} aria-hidden />
+        <div className="flex items-center gap-2.5">
+          <Link to={edit('/kebutuhan')} aria-label="Kembali ke cerita kebutuhan" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink shadow-xs transition-colors hover:bg-muted">
+            <ArrowLeft size={16} aria-hidden />
           </Link>
           <h1 className="flex-1 text-body font-semibold text-ink sm:text-h3">Pembayaran</h1>
         </div>
@@ -57,9 +61,9 @@ export default function PaymentPage() {
         {/* Ringkasan pesanan */}
         <section aria-label="Ringkasan pesanan" className="rounded-2xl border border-border bg-card p-4">
           <div className="flex items-center gap-3">
-            <Avatar name={mentor.name} size={48} tone={mentor.index} src={mentor.photo} pos={mentor.photoPos} />
+            <Avatar name={mentor.name} size={40} tone={mentor.index} src={mentor.photo} pos={mentor.photoPos} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-body font-semibold text-ink">{mentor.name}</p>
+              <p className="truncate text-small font-semibold text-ink">{mentor.name}</p>
               {stat.rating !== undefined && (
                 <p className="flex items-center gap-1 text-caption text-muted-foreground">
                   <Star size={13} className="fill-amber-400 text-amber-500" aria-hidden />
@@ -68,19 +72,19 @@ export default function PaymentPage() {
               )}
             </div>
           </div>
-          <dl className="mt-3 flex flex-col divide-y divide-border border-t border-border text-small">
+          <dl className="mt-2 flex flex-col divide-y divide-border border-t border-border text-small">
             {(
               [
                 ['Jadwal', `${formatSlot(order.slot)} · ${mentor.durationMin} menit`, edit('')],
                 ['Kebutuhan', order.need, edit('/kebutuhan')],
               ] as const
             ).map(([k, v, to]) => (
-              <div key={k} className="flex items-start justify-between gap-3 py-3">
+              <div key={k} className="flex items-center justify-between gap-3 py-2">
                 <div className="min-w-0">
                   <dt className="text-caption text-muted-foreground">{k}</dt>
-                  <dd className="mt-0.5 line-clamp-2 font-medium break-words text-ink">{v}</dd>
+                  <dd className="line-clamp-2 font-medium break-words text-ink">{v}</dd>
                 </div>
-                <Link to={to} aria-label={`Ubah ${k.toLowerCase()}`} className="inline-flex min-h-11 shrink-0 items-center px-1 text-small font-semibold text-primary-darker underline-offset-4 hover:underline">
+                <Link to={to} aria-label={`Ubah ${k.toLowerCase()}`} className="-my-1 inline-flex min-h-10 shrink-0 items-center px-2 text-small font-semibold text-primary-darker underline-offset-4 hover:underline">
                   Ubah
                 </Link>
               </div>
@@ -200,12 +204,27 @@ export default function PaymentPage() {
             <p className="text-caption text-muted-foreground">Total bayar</p>
             <p className="text-body font-semibold text-ink">{rupiah(orderTotal(order.price))}</p>
           </div>
-          <Button size="lg" className="min-w-36 shrink-0 lg:w-full" onMouseDown={(e) => e.preventDefault()} onClick={pay}>
+          <Button size="lg" className="min-w-36 shrink-0 lg:w-full" onMouseDown={(e) => e.preventDefault()} onClick={() => setRulesOpen(true)}>
             Buat pesanan
           </Button>
         </div>
       </div>
       </div>
+      <Modal sheet open={rulesOpen} onClose={() => setRulesOpen(false)} title="Sebelum membuat pesanan">
+        <ul className="flex flex-col gap-2.5">
+          {sessionRules.map(({ Icon, title, text }) => (
+            <li key={title} className="flex items-start gap-2.5">
+              <Icon size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-primary-darker" aria-hidden />
+              <span className="min-w-0 text-small leading-snug">
+                <span className="font-semibold text-ink">{title}.</span> <span className="text-muted-foreground">{text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <Button className="mt-1 w-full" onClick={pay}>
+          Mengerti, lanjut bayar
+        </Button>
+      </Modal>
     </div>
   )
 }

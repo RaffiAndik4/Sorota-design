@@ -1,11 +1,12 @@
-import { ArrowLeft, Ban, CalendarX2, Check, CheckCircle2, Clock3, Copy, CreditCard, Hourglass, ShieldCheck, Star, Video, XCircle, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { ArrowLeft, Ban, CalendarX2, Check, CheckCircle2, Copy, CreditCard, Star, Video, XCircle } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import PageIntro from '../../components/layout/PageIntro'
 import Avatar from '../../components/ui/Avatar'
 import Button from '../../components/ui/Button'
 import Modal from '../../components/ui/Modal'
 import { buttonClasses } from '../../components/ui/buttonStyles'
+import PaymentSuccess from '../../components/orders/PaymentSuccess'
 import ReviewDialog from '../../components/orders/ReviewDialog'
 import StatusBadge from '../../components/ui/StatusBadge'
 import { getMentor } from '../../data/mentors'
@@ -14,20 +15,14 @@ import { useUser } from '../../lib/authStore'
 import { orderTotal } from '../../lib/fees'
 import { formatRange, rupiah } from '../../lib/format'
 import { isDemo } from '../../lib/demo'
+import { CANCEL_LIMIT_MS, sessionRules } from '../../lib/sessionRules'
 import { updateOrder, useOrder } from '../../lib/ordersStore'
 
 const cancelFmt = new Intl.DateTimeFormat('id-ID', { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false })
 const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })
 const dateFmt = new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })
 
-// Panduan sebelum sesi online (aturan kehadiran & pembatalan)
-const CANCEL_LIMIT_MS = 2 * 60 * 60_000
-const tips: { Icon: LucideIcon; title: string; text: string }[] = [
-  { Icon: Clock3, title: 'Masuk tepat waktu', text: 'Siapkan pertanyaan dan data usahamu.' },
-  { Icon: Hourglass, title: 'Mentor menunggu 10 menit', text: 'Lewat dari itu, sesi dianggap selesai.' },
-  { Icon: CalendarX2, title: 'Batal paling lambat H-2 jam', text: 'Lebih dari itu, sesi tidak bisa dibatalkan.' },
-  { Icon: ShieldCheck, title: 'Dana aman', text: 'Kembali penuh jika mentor batal atau tidak hadir.' },
-]
+const tips = sessionRules
 
 /** Detail pesanan dalam satu kotak: status, mentor, jadwal, total, dan link Meet. */
 export default function OrderDetailPage() {
@@ -36,7 +31,15 @@ export default function OrderDetailPage() {
   const user = useUser()
   const mentor = getMentor(order?.mentorId)
   const location = useLocation()
-  const failed = (location.state as { baru?: 'gagal' } | null)?.baru === 'gagal'
+  const baru = (location.state as { baru?: 'gagal' | 'bayar' } | null)?.baru
+  const failed = baru === 'gagal'
+  // Baru saja bayar: tampilkan animasi berhasil sekali, lalu hapus penandanya supaya tidak muncul lagi saat dimuat ulang
+  const [success, setSuccess] = useState(baru === 'bayar')
+  const navigate = useNavigate()
+  const doneSuccess = useCallback(() => {
+    setSuccess(false)
+    navigate(location.pathname, { replace: true, state: null })
+  }, [navigate, location.pathname])
   const [copied, setCopied] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
@@ -75,13 +78,14 @@ export default function OrderDetailPage() {
   ]
 
   return (
-    <div className="min-h-dvh bg-muted/40 pt-24 pb-10">
-      <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <Link to="/" replace aria-label="Kembali ke beranda" className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink hover:bg-muted">
-            <ArrowLeft size={18} aria-hidden />
+    <div className="min-h-dvh bg-muted/40 pt-24 sm:pt-28 pb-10">
+      {success && <PaymentSuccess onDone={doneSuccess} />}
+      <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <Link to="/" replace aria-label="Kembali ke beranda" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink shadow-xs transition-colors hover:bg-muted">
+            <ArrowLeft size={16} aria-hidden />
           </Link>
-          <h1 className="flex-1 text-h3 text-ink sm:text-h2">Detail pesanan</h1>
+          <h1 className="flex-1 text-body font-semibold text-ink sm:text-h3">Detail pesanan</h1>
           <StatusBadge status={order.status} />
         </div>
 
@@ -92,7 +96,8 @@ export default function OrderDetailPage() {
           </p>
         )}
 
-        <section aria-label="Detail pesanan" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        {/* Kotak utama hijau: menandai info terpenting (jadwal & link sesi) */}
+        <section aria-label="Detail pesanan" className="flex flex-col gap-4 rounded-2xl border border-primary-light bg-primary-lighter p-4 sm:p-5 [&_.text-muted-foreground]:text-ink/70">
           <p className="flex items-start gap-2 text-small text-ink">
             <status.Icon size={18} className={`mt-px shrink-0 ${status.tone}`} aria-hidden />
             <span>
@@ -108,10 +113,10 @@ export default function OrderDetailPage() {
             </span>
           </p>
 
-          <div className="flex items-center gap-3 border-t border-border pt-4">
-            <Avatar name={mentor.name} size={48} tone={mentor.index} src={mentor.photo} pos={mentor.photoPos} />
+          <div className="flex items-center gap-3 border-t border-primary-light pt-4">
+            <Avatar name={mentor.name} size={40} tone={mentor.index} src={mentor.photo} pos={mentor.photoPos} />
             <div className="min-w-0">
-              <p className="truncate text-body font-semibold text-ink">{mentor.name}</p>
+              <p className="truncate text-small font-semibold text-ink">{mentor.name}</p>
               <p className="text-caption text-muted-foreground">{mentor.durationMin} menit · Google Meet</p>
             </div>
           </div>
@@ -126,15 +131,26 @@ export default function OrderDetailPage() {
           </dl>
 
           {order.status === 'dikonfirmasi' && order.meetLink && (
-            <div className="flex items-center gap-2 rounded-xl border border-primary-lighter bg-primary-subtle p-2 pl-3">
-              <Video size={18} className="shrink-0 text-primary-darker" aria-hidden />
-              <a href={link} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-small font-medium text-primary-darker underline underline-offset-4">
-                {order.meetLink.replace('meet.google.com/', '')}
-              </a>
-              <button type="button" onClick={copy} aria-label="Salin link Google Meet" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-card px-3 text-small font-medium text-ink hover:bg-muted">
-                {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
-                {copied ? 'Tersalin' : 'Salin'}
-              </button>
+            // Kartu link Meet: label jelas "Google Meet", alamat lengkap, dan dua aksi (Gabung / Salin)
+            <div className="rounded-xl border border-primary-lighter bg-card p-3">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary-darker">
+                  <Video size={20} aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-small font-semibold text-ink">Link Google Meet</p>
+                  <p className="truncate text-caption text-muted-foreground">{order.meetLink}</p>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <a href={link} target="_blank" rel="noreferrer" className={`${buttonClasses('primary', 'md')} w-full`}>
+                  Gabung
+                </a>
+                <button type="button" onClick={copy} aria-label="Salin link Google Meet" className={`${buttonClasses('secondary', 'md')} w-full`}>
+                  {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+                  {copied ? 'Tersalin' : 'Salin link'}
+                </button>
+              </div>
             </div>
           )}
 

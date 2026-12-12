@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, ChevronDown, Clock, Copy, Download, ExternalLink, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { BookingSteps } from '../../components/ui/BookingSteps'
 import Button from '../../components/ui/Button'
 import { getMentor } from '../../data/mentors'
@@ -61,15 +61,15 @@ export default function PaymentInstructionPage() {
   const order = useOrder(id)
   const user = useUser()
   const mentor = getMentor(order?.mentorId)
-  const navigate = useNavigate()
   const left = useCountdown(order?.payBefore ?? '')
   const [copied, setCopied] = useState('')
   const [checking, setChecking] = useState(false)
   const [notYet, setNotYet] = useState(false)
+  const [justPaid, setJustPaid] = useState(false)
   usePageTitle('Instruksi pembayaran')
 
   if (!order || !mentor || order.owner !== user?.email) return <Navigate to="/mentor?tab=sesi" replace />
-  if (order.status !== 'belum_dibayar') return <Navigate to={`/pesanan/${order.id}`} replace />
+  if (order.status !== 'belum_dibayar') return <Navigate to={`/pesanan/${order.id}`} replace state={justPaid ? { baru: 'bayar' } : undefined} />
   if (!order.payMethod) return <Navigate to={`/pesanan/${order.id}/bayar`} replace />
 
   const method = order.payMethod
@@ -93,17 +93,18 @@ export default function PaymentInstructionPage() {
         return setNotYet(true)
       }
       const code = () => Math.random().toString(36).slice(2, 5)
-      navigate(`/pesanan/${order.id}`, { replace: true })
+      // Cukup ubah status; penjaga di atas memindahkan ke Detail pesanan + penanda "baru bayar" (animasi berhasil)
+      setJustPaid(true)
       updateOrder(order.id, { status: 'dikonfirmasi', meetLink: `meet.google.com/${code()}-${code()}${code().slice(0, 1)}-${code()}` })
     }, 800)
   }
 
   return (
-    <div className="min-h-dvh bg-muted/40 pt-20 pb-28 lg:pb-10">
+    <div className="min-h-dvh bg-muted/40 pt-24 sm:pt-28 pb-28 lg:pb-10">
       <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 sm:px-6 lg:max-w-xl">
-        <div className="flex items-center gap-3">
-          <Link to={`/pesanan/${order.id}/bayar`} replace aria-label="Ganti metode pembayaran" className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink hover:bg-muted">
-            <ArrowLeft size={18} aria-hidden />
+        <div className="flex items-center gap-2.5">
+          <Link to={`/pesanan/${order.id}/bayar`} replace aria-label="Ganti metode pembayaran" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink shadow-xs transition-colors hover:bg-muted">
+            <ArrowLeft size={16} aria-hidden />
           </Link>
           <h1 className="flex-1 text-body font-semibold text-ink sm:text-h3">Selesaikan pembayaran</h1>
         </div>

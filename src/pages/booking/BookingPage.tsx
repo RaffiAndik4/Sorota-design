@@ -191,22 +191,22 @@ export default function BookingPage({ step }: { step: 'jadwal' | 'kebutuhan' }) 
   const cta = editOk ? 'Simpan' : 'Lanjut'
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="min-h-dvh bg-muted/40 pt-20 pb-28 lg:pb-10">
+    <form ref={formRef} onSubmit={submit} noValidate className="min-h-dvh bg-muted/40 pt-24 sm:pt-28 pb-28 lg:pb-10">
       <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
       <div className="min-w-0">
         {/* Kepala: kembali + judul + tahap */}
         <div className="flex items-center gap-3">
           {leaveWarn ? (
-            <button type="button" onClick={() => setLeaving(true)} aria-label="Kembali ke profil mentor" className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink hover:bg-muted">
-              <ArrowLeft size={18} aria-hidden />
+            <button type="button" onClick={() => setLeaving(true)} aria-label="Kembali ke profil mentor" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink shadow-xs transition-colors hover:bg-muted">
+              <ArrowLeft size={16} aria-hidden />
             </button>
           ) : (
             <Link
               to={back}
               aria-label={step === 'jadwal' ? 'Kembali ke profil mentor' : 'Kembali ke pilih jadwal'}
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink hover:bg-muted"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink shadow-xs transition-colors hover:bg-muted"
             >
-              <ArrowLeft size={18} aria-hidden />
+              <ArrowLeft size={16} aria-hidden />
             </Link>
           )}
           <h1 className="text-body font-semibold text-ink sm:text-h3">{title}</h1>

@@ -36,6 +36,7 @@ import { useReviewStats } from "../../data/reviews";
 import { buttonClasses } from "../../components/ui/buttonStyles";
 import { LogIn, SlidersHorizontal } from "lucide-react";
 import MentorFilterDialog from "../../components/mentors/MentorFilterDialog";
+import Coachmark from "../../components/ui/Coachmark";
 import { activeCount, emptyFilter, matchFilter, sortOptions, type MentorFilter, type MentorSort } from "../../lib/mentorFilter";
 
 // Warna dekoratif per kategori (ikon 700 di atas latar 100 = kontras aman; terpilih: latar 700 + ikon putih)
@@ -73,14 +74,6 @@ const categoryIcons: Record<string, LucideIcon> = {
   legalitas: Scale,
   strategi: Lightbulb,
 };
-
-// Panel langkah di hero (sama dengan "Cara kerja" di beranda)
-const steps = [
-  { title: "Pilih mentor", body: "Cari sesuai topik masalahmu" },
-  { title: "Pesan & bayar sesi", body: "Masuk akun, pilih jadwal kosong" },
-  { title: "Sesi via Google Meet", body: "Link dikirim lewat WhatsApp dan email" },
-];
-
 
 export default function MentorsPage() {
   const [params, setParams] = useSearchParams();
@@ -149,81 +142,19 @@ export default function MentorsPage() {
 
   return (
     <>
-      {/* Hero ringkas: bingkai putih bergaris di atas latar gradasi hijau, supaya mentor langsung terlihat di layar pertama. */}
-      <section className="relative bg-background">
-        <div className="relative bg-linear-to-b from-primary-lighter via-primary-light/60 to-primary-lighter px-4 pt-28 pb-14 sm:px-6 md:pb-16">
-          <div className="relative mx-auto max-w-6xl rounded-3xl border border-border bg-card p-5 shadow-lg sm:p-7">
-            <div className="grid items-center gap-6 lg:grid-cols-[1fr_380px] lg:gap-12">
-              <div>
-                <h1 className="text-h1 text-balance text-ink">
-                  Pilih mentor yang{" "}
-                  <span className="text-primary-darker">paling ngerti</span>{" "}
-                  bisnismu.
-                </h1>
-                <p className="mt-2 max-w-xl text-small text-muted-foreground md:text-body">
-                  Lihat profil dan ulasan mentor, lalu pesan sesi 1-on-1 yang private.
-                  Kamu yang memilih.
-                </p>
-                <ul
-                  className="mt-4 flex flex-wrap gap-2"
-                  aria-label="Keunggulan"
-                >
-                  {[
-                    "Sesi private 1-on-1",
-                    "Via Google Meet",
-                    "Bayar per sesi",
-                  ].map((t) => (
-                    <li
-                      key={t}
-                      className="rounded-full border border-primary-lighter bg-primary-subtle px-3 py-1 text-caption font-medium text-ink"
-                    >
-                      {t}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <h2 className="sr-only">3 langkah mudah</h2>
-                <ol className="relative flex flex-col gap-5">
-                  {/* Garis vertikal menyambung dari pusat nomor 1 ke pusat nomor terakhir */}
-                  <span
-                    aria-hidden
-                    className="absolute top-4 bottom-4 left-4 w-px -translate-x-1/2 bg-primary-lighter"
-                  />
-                  {steps.map(({ title, body }, i) => (
-                    <li key={title} className="relative flex items-start gap-4">
-                      <span className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-darker text-small font-semibold text-white ring-4 ring-card">
-                        {i + 1}
-                      </span>
-                      <div className="min-w-0 pt-0.5">
-                        <p className="text-small font-semibold text-ink">
-                          {title}
-                        </p>
-                        <p className="mt-0.5 text-caption text-muted-foreground">
-                          {body}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-          </div>
-          {/* Tepi bawah pita bergelombang, sama seperti halaman Tentang */}
-          <svg
-            aria-hidden
-            viewBox="0 0 1440 60"
-            preserveAspectRatio="none"
-            className="absolute inset-x-0 -bottom-px h-8 w-full text-background md:h-12"
-            fill="currentColor"
-          >
-            <path d="M0 40c240-34 480-34 720-8s480 20 720-12v40H0Z" />
-          </svg>
-        </div>
-      </section>
-
-      <section aria-label="Eksplor mentor" className="px-4 pt-4 pb-24 sm:px-8">
+      {/* Tanpa hero: daftar mentor langsung terlihat di layar pertama (pengguna datang untuk memilih, bukan membaca) */}
+      <h1 className="sr-only">{tabSesi ? "Sesi saya" : "Daftar mentor"}</h1>
+      {/* Tutorial kunjungan pertama: sorot kartu mentor lalu tombol filter */}
+      {!tabSesi && (
+        <Coachmark
+          id="daftar-mentor"
+          steps={[
+            { target: "mentor-card", title: "Pilih mentormu", body: "Ketuk kartu untuk melihat profil, ulasan, dan jadwal mentor." },
+            { target: "filter", title: "Saring sesuai kebutuhan", body: "Atur jadwal, harga, pengalaman, atau urutkan berdasarkan ulasan." },
+          ]}
+        />
+      )}
+      <section aria-label="Eksplor mentor" className="px-4 pt-24 pb-24 sm:px-8 sm:pt-28">
         <div className="mx-auto max-w-6xl">
           {/* Tab: Eksplor / Sesi Saya */}
           <nav
@@ -311,7 +242,7 @@ export default function MentorsPage() {
                     {q === "" && (
                       <span
                         aria-hidden
-                        className="pointer-events-none absolute inset-y-0 left-0 flex items-center whitespace-nowrap text-body text-muted-foreground"
+                        className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-nowrap text-body text-muted-foreground"
                       >
                         <span className="hidden sm:inline">
                           Cari mentor untuk&nbsp;
@@ -331,6 +262,7 @@ export default function MentorsPage() {
                 {/* Urutkan & filter: menempel di kanan kolom cari (pola e-commerce), bukan di baris kategori */}
                 <button
                   type="button"
+                  data-tour="filter"
                   onClick={() => setFilterOpen(true)}
                   aria-label={`Urutkan dan filter${nFilter ? `, ${nFilter} aktif` : ""}`}
                   className={`relative inline-flex size-[3.125rem] shrink-0 items-center justify-center gap-2 rounded-full border text-small font-medium text-ink transition-colors duration-200 lg:w-auto lg:px-5 ${nFilter ? "border-primary-darker bg-primary-subtle" : "border-input bg-card hover:bg-muted"}`}
@@ -347,7 +279,7 @@ export default function MentorsPage() {
               <div className="mt-3 flex">
                 <div className="flex min-w-0 flex-1 flex-col">
                 <ChipScroller label="Filter kebutuhan usaha" watch={kebutuhan}>
-                  <ul className="flex w-max gap-2 px-4 sm:px-8 lg:px-0">
+                  <ul className="flex w-max gap-2">
                     {[{ id: "semua", label: "Semua" }, ...activeCategories].map(
                       (c) => {
                         const Icon = categoryIcons[c.id];
@@ -412,7 +344,7 @@ export default function MentorsPage() {
               {shown.length > 0 ? (
                 <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
                   {shown.map((m) => (
-                    <li key={m.id}>
+                    <li key={m.id} data-tour={m.id === shown[0]?.id ? "mentor-card" : undefined}>
                       <MentorPhotoCard
                         name={m.name}
                         headline={m.headline}

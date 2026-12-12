@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 
 // Kata yang diketik bergantian pada placeholder pencarian (beranda dan Daftar Mentor).
-export const searchWords = ['coffee shop', 'marketing', 'keuangan', 'legalitas']
+// Kata pendek (maks. 9 huruf) supaya teks "Cari mentor untuk …" tidak menabrak tombol di HP
+export const searchWords = ['keuangan', 'promosi', 'legalitas', 'kemasan', 'stok']
 
 const TYPE_MS = 90
 const DELETE_MS = 45

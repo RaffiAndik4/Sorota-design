@@ -39,7 +39,7 @@ export default function ChipScroller({ label, watch, children }: { label: string
   const arrow = 'absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-ink shadow-sm hover:bg-muted lg:inline-flex'
 
   return (
-    <div className="relative -mx-4 min-w-0 sm:-mx-8 lg:mx-0">
+    <div className="relative min-w-0">
       <div
         ref={ref}
         role="group"

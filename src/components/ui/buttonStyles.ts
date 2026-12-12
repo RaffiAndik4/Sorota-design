@@ -13,7 +13,8 @@ const variants: Record<ButtonVariant, string> = {
 const sizes: Record<ButtonSize, string> = {
   sm: 'min-h-11 px-3 text-small sm:min-h-9',
   md: 'min-h-11 px-5 text-small',
-  lg: 'min-h-13 px-6 text-body',
+  // HP: tetap 48px (mudah dipencet) tapi teks 14px supaya tidak terasa 'penuh'; layar besar kembali 16px
+  lg: 'min-h-12 px-5 text-small sm:min-h-13 sm:px-6 sm:text-body',
 }
 
 /** Kelas tombol untuk elemen lain (misalnya <a> yang tampil seperti tombol). */
