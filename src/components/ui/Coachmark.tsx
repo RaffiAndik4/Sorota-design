@@ -37,7 +37,8 @@ export default function Coachmark({ id, steps }: { id: string; steps: TourStep[]
     return [...document.querySelectorAll<HTMLElement>(`[data-tour="${step.target}"]`)].find((el) => el.offsetParent !== null) ?? null
   }, [step])
 
-  // Gulir target ke tengah SEKALI (instan), kunci gulir halaman, lalu ukur. Tanpa mengukur ulang saat menggulir,
+  // Gulir target ke tengah SEKALI (instan), lalu ukur. Gulir dicegah lewat lapisan (touch-action/wheel), BUKAN overflow:hidden
+  // di <html>: di Safari iOS cara itu membuat elemen fixed (navbar) melompat ke tengah layar. Tanpa mengukur ulang saat menggulir,
   // jadi sorotan tidak bergetar/tertinggal.
   useLayoutEffect(() => {
     if (!step) return
@@ -47,20 +48,22 @@ export default function Coachmark({ id, steps }: { id: string; steps: TourStep[]
       const t = setTimeout(() => (i + 1 < steps.length ? setI(i + 1) : finish()), 0)
       return () => clearTimeout(t)
     }
-    const html = document.documentElement
-    const prev = html.style.overflow
     el.scrollIntoView({ block: 'center', behavior: 'auto' })
-    html.style.overflow = 'hidden'
     let frame = requestAnimationFrame(() => setRect(el.getBoundingClientRect()))
     const onResize = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => setRect(el.getBoundingClientRect()))
     }
+    // Tahan gulir selama tutorial (non-passive supaya preventDefault berlaku)
+    const block = (e: Event) => e.preventDefault()
+    window.addEventListener('wheel', block, { passive: false })
+    window.addEventListener('touchmove', block, { passive: false })
     window.addEventListener('resize', onResize)
     return () => {
+      window.removeEventListener('wheel', block)
+      window.removeEventListener('touchmove', block)
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', onResize)
-      html.style.overflow = prev
     }
   }, [step, find, i, steps.length, finish])
 
@@ -81,7 +84,7 @@ export default function Coachmark({ id, steps }: { id: string; steps: TourStep[]
   const bubbleLeft = Math.min(Math.max(hole.left + hole.width / 2 - 130, 12), window.innerWidth - 272)
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-labelledby="tour-title" className="fixed inset-0 z-[70]">
+    <div role="dialog" aria-modal="true" aria-labelledby="tour-title" className="fixed inset-0 z-[70] touch-none overscroll-none">
       {/* Lubang sorot: bayangan raksasa menggelapkan sekeliling target */}
       <div
         aria-hidden
