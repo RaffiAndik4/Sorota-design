@@ -38,3 +38,6 @@ Sumber: Unsplash (foto gratis, bukan Unsplash+), diunduh 600×600 dan dipotong k
 | `mentor-15.jpg` | Vitaly Gariev (@silverkblack) | https://unsplash.com/photos/zh_3h0F60U0 |
 
 Catatan: sebagian ID foto diambil dari ringkasan hasil pencarian otomatis; buka tautannya untuk memastikan foto dan nama fotografer cocok.
+
+## Logo metode pembayaran (`public/images/payments/`)
+Sumber: Wikimedia Commons (QRIS, BCA, BRI 2020, BNI 2004, Bank Mandiri 2016, GoPay, OVO, DANA). Merek dagang milik pemiliknya masing-masing; dipakai hanya untuk prototipe akademik (tugas akhir). Logo ShopeePay dari paket logo resmi di halaman brand guideline ShopeePay (product.shopeepay.co.id/products/brand-guidelines), versi horizontal standar.

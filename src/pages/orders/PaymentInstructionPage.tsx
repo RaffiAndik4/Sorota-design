@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronDown, Clock, Copy, Download, ExternalLink, RefreshCw } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, Clock, Copy, Download, ExternalLink, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { BookingSteps } from '../../components/ui/BookingSteps'
@@ -8,8 +8,9 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { useUser } from '../../lib/authStore'
 import { orderTotal } from '../../lib/fees'
 import { formatSlot, rupiah } from '../../lib/format'
-import { isDemo } from '../../lib/demo'
 import { updateOrder, useOrder } from '../../lib/ordersStore'
+import PayLogo from '../../components/orders/PayLogo'
+import { useLeaveGuard } from '../../lib/leaveGuard'
 import { groupOf, methodLabel, useCountdown, vaNumber, vaSteps } from '../../lib/payMethods'
 
 const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -68,6 +69,7 @@ export default function PaymentInstructionPage() {
   const [justPaid, setJustPaid] = useState(false)
   usePageTitle('Instruksi pembayaran')
 
+  useLeaveGuard(order?.status === 'belum_dibayar' ? { kind: 'unpaid', orderId: order.id, payTo: `/pesanan/${order.id}/instruksi` } : null)
   if (!order || !mentor || order.owner !== user?.email) return <Navigate to="/mentor?tab=sesi" replace />
   if (order.status !== 'belum_dibayar') return <Navigate to={`/pesanan/${order.id}`} replace state={justPaid ? { baru: 'bayar' } : undefined} />
   if (!order.payMethod) return <Navigate to={`/pesanan/${order.id}/bayar`} replace />
@@ -90,6 +92,7 @@ export default function PaymentInstructionPage() {
     setTimeout(() => {
       if (!ok) {
         setChecking(false)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
         return setNotYet(true)
       }
       const code = () => Math.random().toString(36).slice(2, 5)
@@ -112,6 +115,19 @@ export default function PaymentInstructionPage() {
           <BookingSteps current={2} />
         </div>
 
+        {/* Gagal: tampil paling atas, kuning (peringatan, bukan kesalahan fatal) dengan arahan langkah berikutnya */}
+        {notYet && (
+          <div role="alert" className="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+              <AlertTriangle size={18} aria-hidden />
+            </span>
+            <p className="min-w-0 text-caption leading-snug text-amber-900">
+              <span className="block text-small font-semibold">Pembayaran belum berhasil</span>
+              Selesaikan pembayaran, lalu cek status lagi.
+            </p>
+          </div>
+        )}
+
         {/* Batas waktu: hitung mundur mulai dari sini, karena tagihan baru saja dibuat */}
         <div role="timer" aria-label={`Sisa waktu bayar ${left}`} className="flex items-center justify-between gap-3 rounded-2xl bg-amber-100 px-4 py-3">
           <span className="flex items-center gap-2 text-small text-ink">
@@ -119,6 +135,20 @@ export default function PaymentInstructionPage() {
             Bayar sebelum {timeFmt.format(new Date(order.payBefore))}
           </span>
           <span className="text-body font-semibold text-ink tabular-nums">{left}</span>
+        </div>
+
+        {/* Metode terpilih: logo + nama + "Ubah" di satu baris (pola checkout umum, mudah dikenali & dikoreksi) */}
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+          <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg border border-border bg-white px-1.5">
+            <PayLogo method={method} className="h-6 w-full" center />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-caption text-muted-foreground">Metode pembayaran</span>
+            <span className="block truncate text-small font-semibold text-ink">{methodLabel(method)}</span>
+          </span>
+          <Link to={`/pesanan/${order.id}/bayar`} replace className="shrink-0 rounded-lg px-2 py-2 text-small font-semibold text-primary-darker hover:bg-primary-subtle">
+            Ubah
+          </Link>
         </div>
 
         <section aria-label="Tagihan" className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
@@ -130,7 +160,7 @@ export default function PaymentInstructionPage() {
             <CopyBtn text={String(total)} label="Salin nominal" copied={copied === 'total'} onCopy={(t) => copy('total', t)} />
           </div>
           <p className="-mt-2 text-caption text-muted-foreground">
-            {methodLabel(method)} · Sesi dengan {mentor.name}, {formatSlot(order.slot)}
+            Sesi dengan {mentor.name}, {formatSlot(order.slot)}
           </p>
 
           <div className="border-t border-border pt-4">
@@ -186,18 +216,11 @@ export default function PaymentInstructionPage() {
           </div>
         </section>
 
-        {notYet && (
-          <p role="alert" className="rounded-xl bg-card px-4 py-3 text-small text-ink">
-            Pembayaran belum masuk. Kalau sudah bayar, tunggu sebentar lalu cek lagi.
-          </p>
-        )}
 
-        {/* Khusus prototipe: mencoba status belum terbayar */}
-        {isDemo() && (
-        <button type="button" disabled={checking} onClick={() => check(false)} className="self-start px-1 text-caption text-muted-foreground underline underline-offset-4 hover:text-ink">
-          Simulasi: pembayaran belum masuk
+        {/* Khusus prototipe: mencoba status gagal/belum masuk (selalu tampil, kecil) */}
+        <button type="button" disabled={checking} onClick={() => check(false)} className="self-center px-1 text-[11px] text-muted-foreground/80 underline underline-offset-4 hover:text-ink">
+          Simulasi: pembayaran gagal
         </button>
-        )}
       </div>
 
       {/* Bilah bawah: cek status */}

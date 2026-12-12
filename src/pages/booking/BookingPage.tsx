@@ -1,4 +1,5 @@
 import Modal from '../../components/ui/Modal'
+import { useLeaveGuard } from '../../lib/leaveGuard'
 import { BookingSteps } from '../../components/ui/BookingSteps'
 import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock, Star, Video } from 'lucide-react'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
@@ -63,6 +64,8 @@ export default function BookingPage({ step }: { step: 'jadwal' | 'kebutuhan' }) 
   const stats = useReviewStats()
   const editing = useOrder(params.get('ubah') ?? undefined)
   const editOk = Boolean(editing && editing.owner === user?.email && editing.status === 'belum_dibayar' && editing.mentorId === mentor?.id)
+  // Pencet menu navbar di tengah alur: ingatkan dulu (lihat LeaveGuard)
+  useLeaveGuard(editOk && editing ? { kind: 'unpaid', orderId: editing.id, payTo: `/pesanan/${editing.id}/bayar` } : mentor ? { kind: 'draft', mentorId: mentor.id } : null)
   usePageTitle(step === 'jadwal' ? 'Pilih jadwal' : 'Ceritakan kebutuhan')
 
   const draft = mentor ? readDraft(mentor.id) : {}

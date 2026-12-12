@@ -5,7 +5,7 @@ import MentorSearch from './MentorSearch'
 // Copy mengikuti docs/brand-guideline.md dan docs/sitemap-user-flow.md.
 // Tidak ada angka rating/ulasan/anggota karena belum ada data nyata.
 const copy = {
-  sub: 'Lihat profil dan ulasan mentor, lalu bahas kendala bisnismu lewat sesi 1-on-1 di Google Meet.',
+  sub: 'Dapatkan sudut pandang baru dari mentor yang sudah menjalani bisnis. Bahas kendala bisnismu dan temukan langkah selanjutnya bersama Sorota.',
 }
 
 // Latar: deretan pita vertikal bertepi tegas dengan garis tipis di antaranya. Di dalam tiap pita ada gradasi warna
@@ -90,9 +90,11 @@ export default function Hero() {
         {/* Pesan utama dipindah dari halaman Mentor: satu kalimat yang langsung menjawab "apa yang saya lakukan di sini" */}
         <h1
           id="hero-title"
-          className="max-w-5xl text-[length:min(10.5vw,2.875rem)] leading-[1.1] font-extrabold tracking-tight text-balance text-ink sm:text-[length:min(calc((100vw-5rem)/11),4.5rem)]"
+          className="max-w-5xl text-[length:min(10.5vw,2.875rem)] leading-[1.1] font-extrabold tracking-tight text-balance text-ink sm:text-[length:min(calc((100vw-5rem)/13),3.75rem)]"
         >
-          Pilih mentor yang <span className="text-primary-darker">paling ngerti</span> bisnismu.
+          <span className="block">Hadapi Tantangan Bisnis</span>
+          <span className="block">Bersama <span className="text-primary-darker">Mentor Berpengalaman.</span></span>
+          <span className="block">Temukan Arah Bisnismu.</span>
         </h1>
         <p className="max-w-2xl text-body text-muted-foreground md:text-lg">{copy.sub}</p>
 

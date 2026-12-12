@@ -14,6 +14,8 @@ import { formatSlot, rupiah, formatRating } from '../../lib/format'
 import { createBill, useOrder } from '../../lib/ordersStore'
 import { sessionRules } from '../../lib/sessionRules'
 import { groupOf, methodLabel, payGroups, type PayGroup } from '../../lib/payMethods'
+import PayLogo from '../../components/orders/PayLogo'
+import { useLeaveGuard } from '../../lib/leaveGuard'
 
 const groupIcon = { qris: QrCode, va: Building2, ewallet: Smartphone }
 
@@ -31,6 +33,7 @@ export default function PaymentPage() {
   const [rulesOpen, setRulesOpen] = useState(false)
   usePageTitle('Pembayaran')
 
+  useLeaveGuard(order?.status === 'belum_dibayar' ? { kind: 'unpaid', orderId: order.id, payTo: `/pesanan/${order.id}/bayar` } : null)
   if (!order || !mentor || order.owner !== user?.email) return <Navigate to="/mentor?tab=sesi" replace />
   if (order.status !== 'belum_dibayar') return <Navigate to={`/pesanan/${order.id}`} replace />
 
@@ -114,7 +117,7 @@ export default function PaymentPage() {
                     }}
                     className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-muted/60"
                   >
-                    <Icon size={20} strokeWidth={1.75} className="shrink-0 text-primary-darker" aria-hidden />
+                    {single ? <PayLogo method={g.options[0]} className="h-6 w-10 shrink-0" /> : <Icon size={20} strokeWidth={1.75} className="shrink-0 text-primary-darker" aria-hidden />}
                     <span className="min-w-0 flex-1">
                       <span className="block text-small font-semibold text-ink">{g.label}</span>
                       <span className="block truncate text-caption text-muted-foreground">{picked && !single ? methodLabel(method) : g.note}</span>
@@ -138,7 +141,10 @@ export default function PaymentPage() {
                             onClick={() => setMethod(o)}
                             className={`flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 text-small font-medium text-ink ${on ? 'border-primary-darker bg-primary-subtle' : 'border-border hover:bg-muted'}`}
                           >
-                            {o}
+                            <span className="flex min-w-0 items-center gap-2">
+                              <PayLogo method={o} className="h-5 w-12 shrink-0" />
+                              <span className="sr-only">{o}</span>
+                            </span>
                             <span aria-hidden className={`size-4 shrink-0 rounded-full border-2 ${on ? 'border-[5px] border-primary-darker' : 'border-input'}`} />
                           </button>
                         )
@@ -204,8 +210,8 @@ export default function PaymentPage() {
             <p className="text-caption text-muted-foreground">Total bayar</p>
             <p className="text-body font-semibold text-ink">{rupiah(orderTotal(order.price))}</p>
           </div>
-          <Button size="lg" className="min-w-36 shrink-0 lg:w-full" onMouseDown={(e) => e.preventDefault()} onClick={() => setRulesOpen(true)}>
-            Buat pesanan
+          <Button size="lg" className="min-w-36 shrink-0 lg:w-full" onMouseDown={(e) => e.preventDefault()} onClick={() => (order.billedAt ? pay() : setRulesOpen(true))}>
+            {order.billedAt ? 'Simpan metode' : 'Buat pesanan'}
           </Button>
         </div>
       </div>
