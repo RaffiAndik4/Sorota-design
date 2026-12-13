@@ -38,7 +38,7 @@ export default function MobileTabBar() {
             aria-current={active ? 'page' : undefined}
             className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${active ? 'text-primary-darker' : 'text-muted-foreground hover:text-ink'}`}
           >
-            <span className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'bg-primary-subtle' : ''}`}>
+            <span className="flex h-7 w-12 items-center justify-center">
               <Icon size={20} strokeWidth={active ? 2.25 : 1.75} aria-hidden />
             </span>
             {label}
