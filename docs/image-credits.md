@@ -41,3 +41,25 @@ Catatan: sebagian ID foto diambil dari ringkasan hasil pencarian otomatis; buka 
 
 ## Logo metode pembayaran (`public/images/payments/`)
 Sumber: Wikimedia Commons (QRIS, BCA, BRI 2020, BNI 2004, Bank Mandiri 2016, GoPay, OVO, DANA). Merek dagang milik pemiliknya masing-masing; dipakai hanya untuk prototipe akademik (tugas akhir). Logo ShopeePay dari paket logo resmi di halaman brand guideline ShopeePay (product.shopeepay.co.id/products/brand-guidelines), versi horizontal standar.
+
+### Foto mentor 16–30 (Pexels)
+
+Diunduh dari Pexels (Pexels License: gratis, boleh komersial, atribusi tidak wajib), 600×600 dipotong tengah. Data mentor tetap **fiksi**; orang di foto adalah model stok dan tidak mendukung (endorse) Sorota. Nama fotografer belum dicatat; buka tautan untuk melihatnya.
+
+| File | Sumber | Tautan |
+|---|---|---|
+| `mentor-16.jpg` | Pexels, foto #26150470 | https://www.pexels.com/photo/26150470/ |
+| `mentor-17.jpg` | Pexels, foto #40924034 | https://www.pexels.com/photo/40924034/ |
+| `mentor-18.jpg` | Pexels, foto #35052348 | https://www.pexels.com/photo/35052348/ |
+| `mentor-19.jpg` | Pexels, foto #6071511 | https://www.pexels.com/photo/6071511/ |
+| `mentor-20.jpg` | Pexels, foto #17050931 | https://www.pexels.com/photo/17050931/ |
+| `mentor-21.jpg` | Pexels, foto #698532 | https://www.pexels.com/photo/698532/ |
+| `mentor-22.jpg` | Pexels, foto #20782648 | https://www.pexels.com/photo/20782648/ |
+| `mentor-23.jpg` | Pexels, foto #19537356 | https://www.pexels.com/photo/19537356/ |
+| `mentor-24.jpg` | Pexels, foto #16105475 | https://www.pexels.com/photo/16105475/ |
+| `mentor-25.jpg` | Pexels, foto #8837498 | https://www.pexels.com/photo/8837498/ |
+| `mentor-26.jpg` | Pexels, foto #749091 | https://www.pexels.com/photo/749091/ |
+| `mentor-27.jpg` | Pexels, foto #5411335 | https://www.pexels.com/photo/5411335/ |
+| `mentor-28.jpg` | Pexels, foto #27544052 | https://www.pexels.com/photo/27544052/ |
+| `mentor-29.jpg` | Pexels, foto #6071507 | https://www.pexels.com/photo/6071507/ |
+| `mentor-30.jpg` | Pexels, foto #977418 | https://www.pexels.com/photo/977418/ |

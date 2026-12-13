@@ -2,13 +2,13 @@ import { ChevronUp, MessageCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { siteInfo } from '../../data/siteInfo'
+import { hasOwnBottomBar, showsTabBar } from '../../lib/navActive'
 
 /** Pojok kanan bawah: tombol kembali ke atas (muncul setelah scroll) dan tombol bantuan via WhatsApp. */
 export default function FloatingActions() {
   const [showTop, setShowTop] = useState(false)
   // Hanya halaman profil mentor yang punya bilah booking tetap di bawah (HP)
   const { pathname } = useLocation()
-  const hasBottomBar = /^\/mentor\/[^/]+(\/pesan(\/kebutuhan)?)?$/.test(pathname)
   // Halaman pesan di HP sudah padat; tombol bantuan cukup tampil di layar lebar
   const onBooking = /^\/(mentor\/[^/]+(\/pesan(\/kebutuhan)?|\/ulasan)?|pesanan\/[^/]+(\/bayar|\/instruksi)?)$/.test(pathname)
 
@@ -35,8 +35,8 @@ export default function FloatingActions() {
   }
 
   return (
-    // Di HP dekat bawah (bottom-10); di profil mentor lebih tinggi agar tidak menutupi bilah booking
-    <div className={`fixed right-4 z-40 flex flex-col items-end gap-3 sm:right-6 lg:bottom-6 ${hasBottomBar ? 'bottom-24' : 'bottom-10'} ${onBooking ? 'hidden' : ''}`}>
+    // Di HP naik di atas tab bar hanya bila tab bar tampil; selain itu tetap dekat bawah
+    <div className={`fixed right-4 z-40 flex flex-col items-end gap-3 sm:right-6 lg:bottom-6 ${showsTabBar(pathname) && !hasOwnBottomBar(pathname) ? 'bottom-24' : 'bottom-5'} ${onBooking ? 'hidden' : ''}`}>
       <button
         type="button"
         onClick={toTop}

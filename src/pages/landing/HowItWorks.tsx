@@ -105,7 +105,7 @@ function BookSession() {
         </div>
         <p className="mt-4 flex gap-2 text-caption leading-relaxed text-muted-foreground">
           <Info size={14} strokeWidth={1.75} className="mt-0.5 shrink-0" />
-          Bayar, sesi langsung terjadwal, link Google Meet langsung terkirim.
+          Bayar, mentor menerima sesimu, lalu link Google Meet terkirim.
         </p>
       </div>
     </div>
@@ -162,8 +162,8 @@ const steps: { title: string; text: ReactNode; illustration: ReactNode; chip: st
     illustration: <BookSession />,
     text: (
       <>
-        Masuk akun, pilih <B>jadwal kosong</B>, ceritakan kebutuhanmu, lalu <B>bayar</B>. Sesi langsung terjadwal dan link{' '}
-        <B>Google Meet</B> langsung terkirim.
+        Masuk akun, pilih <B>jadwal kosong</B>, ceritakan kebutuhanmu, lalu <B>bayar</B>. Setelah mentor menerima, link{' '}
+        <B>Google Meet</B> terkirim. Ditolak? Dana kembali penuh.
       </>
     ),
   },

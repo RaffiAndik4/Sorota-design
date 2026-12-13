@@ -55,7 +55,7 @@ export default function AccountPage() {
             </div>
           </form>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link to="/mentor?tab=sesi" className={`${buttonClasses('primary', 'md')} flex-1`}>
+            <Link to="/sesi" className={`${buttonClasses('primary', 'md')} flex-1`}>
               Lihat sesi saya
             </Link>
             {/* Aksi keluar: latar merah penuh, teks putih (red-600 + putih kontras ±4,8:1, lolos WCAG) */}

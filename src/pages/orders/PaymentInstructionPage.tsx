@@ -70,7 +70,7 @@ export default function PaymentInstructionPage() {
   usePageTitle('Instruksi pembayaran')
 
   useLeaveGuard(order?.status === 'belum_dibayar' ? { kind: 'unpaid', orderId: order.id, payTo: `/pesanan/${order.id}/instruksi` } : null)
-  if (!order || !mentor || order.owner !== user?.email) return <Navigate to="/mentor?tab=sesi" replace />
+  if (!order || !mentor || order.owner !== user?.email) return <Navigate to="/sesi" replace />
   if (order.status !== 'belum_dibayar') return <Navigate to={`/pesanan/${order.id}`} replace state={justPaid ? { baru: 'bayar' } : undefined} />
   if (!order.payMethod) return <Navigate to={`/pesanan/${order.id}/bayar`} replace />
 
@@ -95,10 +95,9 @@ export default function PaymentInstructionPage() {
         window.scrollTo({ top: 0, behavior: 'smooth' })
         return setNotYet(true)
       }
-      const code = () => Math.random().toString(36).slice(2, 5)
-      // Cukup ubah status; penjaga di atas memindahkan ke Detail pesanan + penanda "baru bayar" (animasi berhasil)
+      // Lunas: menunggu mentor menerima. Penjaga di atas memindahkan ke Detail pesanan + animasi berhasil
       setJustPaid(true)
-      updateOrder(order.id, { status: 'dikonfirmasi', meetLink: `meet.google.com/${code()}-${code()}${code().slice(0, 1)}-${code()}` })
+      updateOrder(order.id, { status: 'menunggu' })
     }, 800)
   }
 

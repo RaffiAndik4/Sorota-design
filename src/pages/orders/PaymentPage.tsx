@@ -34,7 +34,7 @@ export default function PaymentPage() {
   usePageTitle('Pembayaran')
 
   useLeaveGuard(order?.status === 'belum_dibayar' ? { kind: 'unpaid', orderId: order.id, payTo: `/pesanan/${order.id}/bayar` } : null)
-  if (!order || !mentor || order.owner !== user?.email) return <Navigate to="/mentor?tab=sesi" replace />
+  if (!order || !mentor || order.owner !== user?.email) return <Navigate to="/sesi" replace />
   if (order.status !== 'belum_dibayar') return <Navigate to={`/pesanan/${order.id}`} replace />
 
   const stat = stats(mentor.id)

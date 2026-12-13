@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import FloatingActions from './FloatingActions'
 import Footer from './Footer'
 import LeaveGuard from './LeaveGuard'
+import MobileTabBar from './MobileTabBar'
 import SiteNavbar from './SiteNavbar'
 
 export default function SiteLayout() {
@@ -35,6 +36,7 @@ export default function SiteLayout() {
       {/* Profil mentor, ulasan, pemesanan, dan pesanan dibuat ringkas tanpa footer */}
       {!/^\/(mentor\/[^/]+|pesanan\/[^/]+)/.test(pathname) && <Footer />}
       <FloatingActions />
+      <MobileTabBar />
       <LeaveGuard />
     </>
   )

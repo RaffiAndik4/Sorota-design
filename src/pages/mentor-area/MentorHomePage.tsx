@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Star, Video, Wallet } from 'lucide-react'
+import { CalendarDays, ChevronRight, Inbox, Star, Video, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMentor } from '../../data/mentors'
@@ -42,6 +42,7 @@ export default function MentorHomePage() {
   const [now] = useState(() => Date.now())
 
   const upcoming = orders.filter((o) => o.status === 'dikonfirmasi' && new Date(o.slot).getTime() + mentor.durationMin * 60_000 > now).sort((a, b) => a.slot.localeCompare(b.slot))
+  const requests = orders.filter((o) => o.status === 'menunggu').length
   const today = upcoming.filter((o) => isToday(o.slot))
   const later = upcoming.filter((o) => !isToday(o.slot)).slice(0, 5)
 
@@ -62,6 +63,20 @@ export default function MentorHomePage() {
         <p className="text-small text-muted-foreground">{dayFmt.format(new Date(now))}</p>
         <h1 className="mt-1 text-h2 text-ink">Halo, {mentor.name.split(' ')[0]}</h1>
       </div>
+
+      {/* Tugas paling mendesak di atas: permintaan yang menunggu jawaban */}
+      {requests > 0 && (
+        <Link to="/mentor-area/sesi" className="flex items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 hover:bg-amber-100">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+            <Inbox size={20} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-body font-semibold text-amber-900">{requests} permintaan sesi baru</span>
+            <span className="block text-small text-amber-900/80">Klien sudah membayar. Terima atau tolak sebelum batas waktunya.</span>
+          </span>
+          <ChevronRight size={20} className="shrink-0 text-amber-900" aria-hidden />
+        </Link>
+      )}
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {cards.map(({ label, value, Icon }) => (

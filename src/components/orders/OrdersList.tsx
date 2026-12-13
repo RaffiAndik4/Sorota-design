@@ -82,11 +82,15 @@ export default function OrdersList() {
 
   const counts = useMemo(() => {
     const c: Partial<Record<OrderStatus, number>> = {}
-    orders.forEach((o) => (c[o.status] = (c[o.status] ?? 0) + 1))
+    // Menunggu mentor ikut di tab Akan datang
+    orders.forEach((o) => {
+      const k = o.status === 'menunggu' ? 'dikonfirmasi' : o.status
+      c[k] = (c[k] ?? 0) + 1
+    })
     return c
   }, [orders])
   const shown = useMemo(() => {
-    const list = orders.filter((o) => o.status === filter)
+    const list = orders.filter((o) => o.status === filter || (filter === 'dikonfirmasi' && o.status === 'menunggu'))
     // Akan datang & belum bayar: jadwal terdekat dulu. Selesai & dibatalkan: terbaru dulu.
     const asc = filter === 'dikonfirmasi' || filter === 'belum_dibayar'
     return [...list].sort((a, b) => (asc ? 1 : -1) * (new Date(a.slot).getTime() - new Date(b.slot).getTime()))

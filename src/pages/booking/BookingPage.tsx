@@ -35,6 +35,9 @@ const topics = [
   'Legalitas dan perizinan',
   'Strategi mengembangkan usaha',
 ]
+// Topik di luar daftar: pengguna menulis sendiri
+const OTHER = 'Lainnya'
+const topicOk = (k: string) => topics.includes(k) || k.trim().length >= 3
 
 type Values = { kebutuhan: string; whatsapp: string; usaha: string }
 type Errors = Partial<Record<keyof Values | 'slot', string>>
@@ -43,7 +46,7 @@ const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Dat
 
 function validateData(v: Values): Errors {
   const e: Errors = {}
-  if (!topics.includes(v.kebutuhan)) e.kebutuhan = 'Pilih topik yang ingin dibahas.'
+  if (!topicOk(v.kebutuhan)) e.kebutuhan = 'Pilih atau tulis topik yang ingin dibahas.'
   if (!waOk(v.whatsapp)) e.whatsapp = 'Nomor belum sesuai. Contoh: 0812-3456-7890'
   return e
 }
@@ -88,6 +91,7 @@ export default function BookingPage({ step }: { step: 'jadwal' | 'kebutuhan' }) 
     whatsapp: formatPhone(start.whatsapp ?? user?.whatsapp ?? ''),
     usaha: start.usaha ?? user?.business ?? '',
   })
+  const [other, setOther] = useState(() => Boolean(start.kebutuhan && !topics.includes(start.kebutuhan)))
   const [errors, setErrors] = useState<Errors>({})
   const formRef = useRef<HTMLFormElement>(null)
   const [calOpen, setCalOpen] = useState(false)
@@ -329,14 +333,28 @@ export default function BookingPage({ step }: { step: 'jadwal' | 'kebutuhan' }) 
               </span>
               <Select
                 label="Apa yang ingin kamu bahas?"
-                value={values.kebutuhan}
+                value={other ? OTHER : values.kebutuhan}
                 placeholder="Pilih topik"
-                options={topics.map((t) => ({ value: t, label: t }))}
-                onChange={(v) => change('kebutuhan')({ target: { value: v } })}
+                options={[...topics, OTHER].map((t) => ({ value: t, label: t }))}
+                onChange={(v) => {
+                  setOther(v === OTHER)
+                  change('kebutuhan')({ target: { value: v === OTHER ? '' : v } })
+                }}
                 pill={false}
-                valid={topics.includes(values.kebutuhan)}
+                valid={topics.includes(values.kebutuhan) || (other && topicOk(values.kebutuhan))}
               />
             </div>
+            {other && (
+              <Field
+                label="Tulis topikmu"
+                placeholder="Contoh: Cara menentukan harga jual"
+                value={values.kebutuhan}
+                onChange={change('kebutuhan')}
+                maxLength={80}
+                autoFocus
+                status={topicOk(values.kebutuhan) ? 'ok' : undefined}
+              />
+            )}
             <Field
               label="Nama usaha"
               placeholder="Contoh: Warung Kopi Senja"

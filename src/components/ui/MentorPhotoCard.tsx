@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { categoryIcons, categoryIdOf, categoryTone } from "../../lib/categoryStyle";
 import { initials } from "../../lib/format";
 import { Badge } from "./Badge";
 import Rating from "./Rating";
@@ -40,6 +41,9 @@ export default function MentorPhotoCard({
   reviews?: number;
   durationMin?: number;
 }) {
+  const catId = categoryIdOf(category);
+  const CatIcon = catId ? categoryIcons[catId] : undefined;
+  const catTone = catId ? categoryTone[catId].idle : "";
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-[box-shadow,translate] duration-200 hover:shadow-lg motion-safe:hover:-translate-y-0.5">
       <div
@@ -63,7 +67,12 @@ export default function MentorPhotoCard({
             </span>
           </div>
         )}
-        <span className="absolute top-2 left-2 rounded-full bg-card/95 px-2 py-0.5 text-[11px] leading-4 font-medium text-ink shadow-xs sm:top-3 sm:left-3 sm:px-2.5 sm:py-0.5 sm:text-caption">
+        <span className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-card/95 py-0.5 pr-2.5 pl-0.5 text-[11px] leading-4 font-medium text-ink shadow-xs sm:top-3 sm:left-3 sm:pr-3 sm:text-caption">
+          {CatIcon && (
+            <span className={`flex size-5 items-center justify-center rounded-full sm:size-6 ${catTone}`}>
+              <CatIcon size={12} aria-hidden />
+            </span>
+          )}
           {category}
         </span>
       </div>

@@ -13,6 +13,6 @@ export const siteInfo = {
 export const navLinks = [
   { to: '/', label: 'Beranda', end: true },
   { to: '/mentor', label: 'Mentor' },
-  { to: '/mentor?tab=sesi', label: 'Sesi saya' },
+  { to: '/sesi', label: 'Sesi saya' },
   { to: '/tentang', label: 'Tentang' },
 ]

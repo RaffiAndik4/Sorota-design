@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { navLinks } from '../../data/siteInfo'
 import Logo from '../Logo'
+import { hasOwnBottomBar, showsTabBar, useIsActive } from '../../lib/navActive'
 import { useUser } from '../../lib/authStore'
 import { initials } from '../../lib/format'
 
@@ -25,17 +26,6 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
       ? 'font-semibold text-ink after:absolute after:inset-x-4 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-primary-darker'
       : 'font-medium text-ink'
   }`
-
-// "Mentor" dan "Pesanan" berbagi halaman /mentor (tab Sesi saya), jadi status aktifnya dihitung dari path + query.
-function useIsActive() {
-  const { pathname, search } = useLocation()
-  const sesi = new URLSearchParams(search).get('tab') === 'sesi'
-  return (to: string, end?: boolean) => {
-    if (to.startsWith('/mentor?tab=sesi')) return (pathname === '/mentor' && sesi) || pathname.startsWith('/pesanan')
-    if (to === '/mentor') return (pathname === '/mentor' && !sesi) || (pathname.startsWith('/mentor/') && !pathname.startsWith('/pesanan'))
-    return end ? pathname === to : pathname === to || pathname.startsWith(to + '/')
-  }
-}
 
 export default function SiteNavbar() {
   const isActive = useIsActive()
@@ -81,6 +71,7 @@ export default function SiteNavbar() {
   }, [])
   // Tetap tampil bila menu HP terbuka atau fokus keyboard ada di dalam navbar
   const away = hidden && !open
+  const tabBar = showsTabBar(pathname) && !hasOwnBottomBar(pathname)
 
   return (
     <header
@@ -138,7 +129,8 @@ export default function SiteNavbar() {
 
         {open && (
           <div id="mobile-menu" className={`${glass} mt-2 flex flex-col gap-1 rounded-3xl p-3 lg:hidden`}>
-            {navLinks.map((l) => (
+            {/* Menu utama ada di tab bawah; burger berisi menu sekunder. Di halaman tanpa tab bawah, menu utama ikut tampil di sini */}
+            {[...(tabBar ? [] : navLinks.filter((l) => l.to !== '/tentang')), { to: '/tentang', label: 'Tentang Sorota' }, { to: '/bantuan', label: 'Bantuan & FAQ' }].map((l) => (
               <Link
                 key={l.to}
                 onClick={() => setOpenFor(null)}
@@ -151,12 +143,11 @@ export default function SiteNavbar() {
                 {l.label}
               </Link>
             ))}
-            <Link to={user ? '/akun' : '/masuk'} onClick={() => setOpenFor(null)} className={`${pill} mt-1 inline-flex justify-center border border-white/70 bg-white/40 px-5 text-ink`}>
-              {user ? 'Akun saya' : 'Masuk'}
-            </Link>
-            <Link to="/mentor" onClick={() => setOpenFor(null)} className={`${pill} inline-flex justify-center bg-ink px-5 text-white`}>
-              Cari mentor
-            </Link>
+            {!tabBar && (
+              <Link to={user ? '/akun' : '/masuk'} onClick={() => setOpenFor(null)} className={`${pill} mt-1 inline-flex justify-center border border-white/70 bg-white/40 px-5 text-ink`}>
+                {user ? 'Akun saya' : 'Masuk'}
+              </Link>
+            )}
           </div>
         )}
       </div>

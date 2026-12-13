@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarDays, LayoutDashboard, LogOut, UserRound, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarClock, CalendarDays, LayoutDashboard, LogOut, UserRound, Users, Wallet, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import Logo from '../../components/Logo'
 import Avatar from '../../components/ui/Avatar'
@@ -8,6 +8,7 @@ import { DEMO_MENTOR_ID } from '../../lib/mentorSession'
 const mentorNav: { to: string; label: string; short: string; Icon: LucideIcon; end?: boolean }[] = [
   { to: '/mentor-area', label: 'Beranda', short: 'Beranda', Icon: LayoutDashboard, end: true },
   { to: '/mentor-area/sesi', label: 'Sesi', short: 'Sesi', Icon: CalendarDays },
+  { to: '/mentor-area/klien', label: 'Klien', short: 'Klien', Icon: Users },
   { to: '/mentor-area/ketersediaan', label: 'Ketersediaan', short: 'Jadwal', Icon: CalendarClock },
   { to: '/mentor-area/pendapatan', label: 'Pendapatan', short: 'Pendapatan', Icon: Wallet },
   { to: '/mentor-area/profil', label: 'Profil', short: 'Profil', Icon: UserRound },
@@ -67,7 +68,7 @@ export default function MentorAreaLayout() {
       </div>
 
       {/* Tab bawah di HP */}
-      <nav aria-label="Menu mentor" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-card/95 backdrop-blur lg:hidden">
+      <nav aria-label="Menu mentor" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-border bg-card/95 backdrop-blur lg:hidden">
         {mentorNav.map(({ to, short, Icon, end }) => (
           <NavLink
             key={to}

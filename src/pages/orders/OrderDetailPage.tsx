@@ -1,4 +1,4 @@
-import { ArrowLeft, Ban, CalendarX2, Check, CheckCircle2, Copy, CreditCard, Star, Video, XCircle } from 'lucide-react'
+import { ArrowLeft, Ban, CalendarX2, Check, CheckCircle2, Copy, CreditCard, Hourglass, Star, Video, XCircle } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import PageIntro from '../../components/layout/PageIntro'
@@ -16,7 +16,7 @@ import { orderTotal } from '../../lib/fees'
 import { formatRange, rupiah } from '../../lib/format'
 import { isDemo } from '../../lib/demo'
 import { CANCEL_LIMIT_MS, sessionRules } from '../../lib/sessionRules'
-import { updateOrder, useOrder } from '../../lib/ordersStore'
+import { updateOrder, useOrder, acceptOrder, declineOrder, respondBy } from '../../lib/ordersStore'
 
 const cancelFmt = new Intl.DateTimeFormat('id-ID', { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false })
 const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -49,7 +49,7 @@ export default function OrderDetailPage() {
   if (!order || !mentor || order.owner !== user?.email) {
     return (
       <PageIntro title="Pesanan tidak ditemukan" intro="Pesanan ini tidak ada di akunmu.">
-        <Link to="/mentor?tab=sesi" className={`${buttonClasses('primary', 'md')} mt-6`}>
+        <Link to="/sesi" className={`${buttonClasses('primary', 'md')} mt-6`}>
           Lihat sesi saya
         </Link>
       </PageIntro>
@@ -66,9 +66,10 @@ export default function OrderDetailPage() {
   // Satu kalimat status di atas kotak
   const status = {
     belum_dibayar: { Icon: CreditCard, tone: 'text-amber-600', text: `Bayar sebelum pukul ${timeFmt.format(new Date(order.payBefore))}, lewat dari itu otomatis batal.` },
+    menunggu: { Icon: Hourglass, tone: 'text-amber-600', text: `Pembayaran berhasil. Menunggu mentor menerima, paling lambat ${cancelFmt.format(respondBy(order))} WIB. Kalau ditolak atau tidak dijawab, dana kembali penuh.` },
     dikonfirmasi: { Icon: CheckCircle2, tone: 'text-primary-darker', text: 'Sesi terjadwal. Pengingat dikirim H-1 dan 1 jam sebelum sesi.' },
     selesai: { Icon: CheckCircle2, tone: 'text-muted-foreground', text: order.review ? 'Sesi selesai. Terima kasih atas ulasanmu.' : 'Sesi selesai. Beri ulasan untuk mentor.' },
-    dibatalkan: { Icon: Ban, tone: 'text-muted-foreground', text: order.cancelReason === 'pengguna' ? (order.payMethod ? 'Kamu membatalkan sesi ini. Dana dikembalikan dalam 1–3 hari kerja.' : 'Kamu membatalkan pesanan ini. Tidak ada dana terpotong.') : 'Tidak dibayar dalam 1 jam, jadi dibatalkan. Tidak ada dana terpotong.' },
+    dibatalkan: { Icon: Ban, tone: 'text-muted-foreground', text: order.cancelReason === 'mentor' ? `Mentor tidak bisa menerima sesi ini${order.declineReason ? ` (${order.declineReason.toLowerCase()})` : ''}. Dana dikembalikan penuh dalam 1–3 hari kerja.` : order.cancelReason === 'mentor_telat' ? 'Mentor belum menjawab sampai batas waktu, jadi sesi dibatalkan. Dana dikembalikan penuh dalam 1–3 hari kerja.' : order.cancelReason === 'pengguna' ? (order.payMethod ? 'Kamu membatalkan sesi ini. Dana dikembalikan dalam 1–3 hari kerja.' : 'Kamu membatalkan pesanan ini. Tidak ada dana terpotong.') : 'Tidak dibayar dalam 1 jam, jadi dibatalkan. Tidak ada dana terpotong.' },
   }[order.status]
 
   const rows: [string, string][] = [
@@ -154,6 +155,14 @@ export default function OrderDetailPage() {
             </div>
           )}
 
+          {/* Catatan mentor setelah sesi: ringkasan & langkah berikutnya */}
+          {order.status === 'selesai' && order.mentorNote && (
+            <div className="flex flex-col gap-1 border-t border-border pt-4">
+              <span className="text-small font-semibold text-ink">Catatan dari mentor</span>
+              <p className="text-small whitespace-pre-line text-ink">{order.mentorNote}</p>
+            </div>
+          )}
+
           {/* Ulasan: satu pola yang sama dengan Sesi saya (pop-up) */}
           {order.status === 'selesai' && (
             <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
@@ -222,6 +231,20 @@ export default function OrderDetailPage() {
           </div>
         </Modal>
 
+        {/* Prototipe: belum ada mentor sungguhan, jadi jawaban mentor disimulasikan */}
+        {order.status === 'menunggu' && (
+          <p className="self-start px-1 text-[11px] text-muted-foreground">
+            Simulasi:{' '}
+            <button type="button" onClick={() => acceptOrder(order.id)} className="underline underline-offset-4 hover:text-ink">
+              mentor menerima
+            </button>{' '}
+            ·{' '}
+            <button type="button" onClick={() => declineOrder(order.id, 'Jadwal bentrok')} className="underline underline-offset-4 hover:text-ink">
+              mentor menolak
+            </button>
+          </p>
+        )}
+
         {isDemo() && order.status === 'dikonfirmasi' && (
           <button type="button" onClick={() => updateOrder(order.id, { status: 'selesai' })} className="self-start px-1 text-caption text-muted-foreground underline underline-offset-4 hover:text-ink">
             Simulasi: tandai sesi selesai
@@ -230,14 +253,14 @@ export default function OrderDetailPage() {
 
         {/* Arah lanjut di bawah tengah, bukan kembali ke langkah pemesanan */}
         <div className="mt-2 flex flex-col items-center gap-2">
-          <Link to="/mentor?tab=sesi" replace className={`${buttonClasses('primary', 'lg')} w-full sm:w-auto sm:min-w-64`}>
+          <Link to="/sesi" replace className={`${buttonClasses('primary', 'lg')} w-full sm:w-auto sm:min-w-64`}>
             Lihat sesi saya
           </Link>
         </div>
 
         {/* Aksi pembatalan: terpisah dari info, tombol merah penuh supaya jelas ini aksi berisiko;
             batas waktu ditulis jelas supaya pengguna tahu sampai kapan bisa batal (visibility + error prevention) */}
-        {order.status === 'dikonfirmasi' &&
+        {(order.status === 'dikonfirmasi' || order.status === 'menunggu') &&
           (new Date(order.slot).getTime() - now > CANCEL_LIMIT_MS ? (
             <div className="mt-2 flex flex-col items-center gap-1.5 border-t border-border pt-4">
               <button

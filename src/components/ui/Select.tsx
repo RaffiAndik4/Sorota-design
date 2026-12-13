@@ -35,6 +35,8 @@ export default function Select<T extends string>({
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  // Posisi daftar: ke atas bila ruang di bawah sempit (mis. tertutup bar tombol bawah di HP)
+  const [place, setPlace] = useState({ up: false, max: 288 });
   const found = options.findIndex((o) => o.value === value);
   const empty = found < 0 && placeholder !== undefined;
   const selectedIndex = Math.max(0, found);
@@ -51,6 +53,14 @@ export default function Select<T extends string>({
   }, [open]);
 
   const openList = () => {
+    const rect = root.current?.getBoundingClientRect();
+    if (rect) {
+      const bottomBar = window.innerWidth < 1024 ? 104 : 16; // bar "Lanjut" menempel di bawah layar HP
+      const below = window.innerHeight - rect.bottom - bottomBar - 8;
+      const above = rect.top - 88 - 8; // di bawah navbar
+      const up = below < 220 && above > below;
+      setPlace({ up, max: Math.max(160, Math.min(288, up ? above : below)) });
+    }
     setActive(selectedIndex);
     setOpen(true);
   };
@@ -146,7 +156,8 @@ export default function Select<T extends string>({
           id={`${id}-list`}
           role="listbox"
           aria-labelledby={`${id}-label`}
-          className="absolute top-full right-0 left-0 z-30 mt-2 overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-lg"
+          style={{ maxHeight: place.max }}
+          className={`absolute right-0 left-0 z-30 ${place.up ? "bottom-full mb-2" : "top-full mt-2"} overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-1.5 shadow-lg [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]`}
         >
           {options.map((o, i) => {
             const selected = o.value === value;
