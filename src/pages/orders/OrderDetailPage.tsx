@@ -79,7 +79,7 @@ export default function OrderDetailPage() {
   ]
 
   return (
-    <div className="min-h-dvh bg-muted/40 pt-24 sm:pt-28 pb-10">
+    <div className="min-h-dvh bg-muted/40 pt-6 sm:pt-10 pb-10">
       {success && <PaymentSuccess onDone={doneSuccess} />}
       <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 sm:px-6">
         <div className="flex items-center gap-2.5">

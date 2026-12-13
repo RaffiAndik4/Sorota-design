@@ -71,13 +71,15 @@ export default function SiteNavbar() {
   }, [])
   // Tetap tampil bila menu HP terbuka atau fokus keyboard ada di dalam navbar
   const away = hidden && !open
+  // Alur pesan sampai bayar: fokus penuh, tanpa navbar atas (tombol kembali ada di tiap halaman)
+  const inFlow = /^\/(mentor\/[^/]+(\/pesan(\/kebutuhan)?|\/ulasan)?|pesanan\/[^/]+(\/(bayar|instruksi))?)$/.test(pathname)
   const tabBar = showsTabBar(pathname) && !hasOwnBottomBar(pathname)
   // Landing hanya pintu masuk pertama; begitu di area aplikasi, logo kembali ke Eksplor
   const inApp = /^\/(mentor|sesi|pesanan|akun)(\/|$)/.test(pathname)
 
   return (
     <header
-      className={`fixed inset-x-0 top-4 z-50 transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none focus-within:translate-y-0 focus-within:opacity-100 ${
+      className={`fixed inset-x-0 top-4 z-50 ${inFlow ? 'hidden' : ''} transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none focus-within:translate-y-0 focus-within:opacity-100 ${
         away ? '-translate-y-24 opacity-0' : 'translate-y-0 opacity-100'
       }`}
     >

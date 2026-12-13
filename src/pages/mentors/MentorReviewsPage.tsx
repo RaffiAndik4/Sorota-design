@@ -21,7 +21,7 @@ export default function MentorReviewsPage() {
   const shown = stars ? reviews.filter((r) => r.rating === stars) : reviews
 
   return (
-    <div className="min-h-dvh bg-muted/40 pt-24 pb-10">
+    <div className="min-h-dvh bg-muted/40 pt-6 sm:pt-10 pb-10">
       <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-3">
           <Link to={`/mentor/${mentor.id}`} aria-label="Kembali ke profil mentor" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink hover:bg-muted">

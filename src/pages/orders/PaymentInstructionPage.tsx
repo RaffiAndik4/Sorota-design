@@ -102,7 +102,7 @@ export default function PaymentInstructionPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-muted/40 pt-24 sm:pt-28 pb-28 lg:pb-10">
+    <div className="min-h-dvh bg-muted/40 pt-6 sm:pt-10 pb-28 lg:pb-10">
       <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 sm:px-6 lg:max-w-xl">
         <div className="flex items-center gap-2.5">
           <Link to={`/pesanan/${order.id}/bayar`} replace aria-label="Ganti metode pembayaran" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink shadow-xs transition-colors hover:bg-muted">

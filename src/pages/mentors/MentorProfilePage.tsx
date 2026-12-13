@@ -32,7 +32,7 @@ export default function MentorProfilePage() {
   }
 
   return (
-    <div className="min-h-dvh bg-muted/40 pt-24 pb-32 lg:pb-10">
+    <div className="min-h-dvh bg-muted/40 pt-6 sm:pt-10 pb-32 lg:pb-10">
       <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
       <div className="flex min-w-0 flex-col gap-4">
         <Link to="/mentor" aria-label="Kembali ke daftar mentor" className="inline-flex size-11 items-center justify-center rounded-full border border-border bg-card text-ink hover:bg-muted">
@@ -144,7 +144,7 @@ export default function MentorProfilePage() {
       </div>
 
       {/* Bilah bawah: harga + pesan */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur lg:sticky lg:top-24 lg:mt-15 lg:bottom-auto lg:z-auto lg:rounded-2xl lg:border lg:bg-card lg:shadow-md">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur lg:sticky lg:top-6 lg:mt-15 lg:bottom-auto lg:z-auto lg:rounded-2xl lg:border lg:bg-card lg:shadow-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:flex-col lg:items-stretch lg:p-5">
           <p className="text-small text-muted-foreground lg:hidden">
             <span className="text-body font-semibold text-ink">{rupiah(mentor.price)}</span> / sesi

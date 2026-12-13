@@ -47,7 +47,7 @@ export default function PaymentPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-muted/40 pt-24 sm:pt-28 pb-28 lg:pb-10">
+    <div className="min-h-dvh bg-muted/40 pt-6 sm:pt-10 pb-28 lg:pb-10">
       <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
       <div className="flex min-w-0 flex-col gap-3">
         {/* Kepala: kembali + judul */}
