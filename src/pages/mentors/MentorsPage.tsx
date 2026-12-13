@@ -209,7 +209,7 @@ export default function MentorsPage() {
                   data-tour="filter"
                   onClick={() => setFilterOpen(true)}
                   aria-label={`Urutkan dan filter${nFilter ? `, ${nFilter} aktif` : ""}`}
-                  className={`relative inline-flex size-[3.125rem] shrink-0 items-center justify-center gap-2 rounded-full border text-small font-medium text-ink transition-colors duration-200 lg:w-auto lg:px-5 ${nFilter ? "border-primary-darker bg-primary-subtle" : "border-input bg-card hover:bg-muted"}`}
+                  className={`relative inline-flex size-[3.125rem] shrink-0 items-center justify-center gap-2 rounded-full border text-small font-medium text-ink transition-colors duration-200 lg:w-auto lg:px-5 ${nFilter ? "border-primary-darker bg-highlight" : "border-highlight bg-highlight hover:bg-highlight-light"}`}
                 >
                   <SlidersHorizontal size={20} strokeWidth={1.75} aria-hidden />
                   <span className="hidden lg:inline">Filter</span>
