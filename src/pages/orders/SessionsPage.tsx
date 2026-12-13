@@ -13,7 +13,8 @@ export default function SessionsPage() {
     <section aria-labelledby="sesi-judul" className="px-4 pt-24 pb-24 sm:px-8 sm:pt-28">
       <div className="mx-auto max-w-6xl">
         <h1 id="sesi-judul" className="text-h2 text-ink">Sesi saya</h1>
-        <div className="mt-4 min-w-0">
+        <p className="mt-1 text-small text-muted-foreground">Jadwal, pembayaran, dan ulasan sesimu.</p>
+        <div className="mt-5 min-w-0">
           {user ? (
             <OrdersList />
           ) : (

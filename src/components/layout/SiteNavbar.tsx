@@ -72,6 +72,8 @@ export default function SiteNavbar() {
   // Tetap tampil bila menu HP terbuka atau fokus keyboard ada di dalam navbar
   const away = hidden && !open
   const tabBar = showsTabBar(pathname) && !hasOwnBottomBar(pathname)
+  // Landing hanya pintu masuk pertama; begitu di area aplikasi, logo kembali ke Eksplor
+  const inApp = /^\/(mentor|sesi|pesanan|akun)(\/|$)/.test(pathname)
 
   return (
     <header
@@ -83,7 +85,7 @@ export default function SiteNavbar() {
         <div className={`${glass} relative grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-full px-6`}>
           <span aria-hidden className={sheen} />
 
-          <Link to="/" aria-label="Sorota, ke beranda" className="col-start-1 inline-flex min-h-11 items-center justify-self-start">
+          <Link to={inApp ? "/mentor" : "/"} aria-label={inApp ? "Sorota, ke Eksplor mentor" : "Sorota, ke beranda"} className="col-start-1 inline-flex min-h-11 items-center justify-self-start">
             <Logo height={18} />
           </Link>
 

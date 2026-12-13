@@ -129,7 +129,7 @@ export default function OrdersList() {
         </ul>
       </ChipScroller>
       </div>
-      {shown.length === 0 && <p className="py-10 text-center text-small text-muted-foreground">{tab.empty}</p>}
+      {shown.length === 0 && <p className="mt-5 rounded-2xl border border-dashed border-border py-10 text-center text-small text-muted-foreground">{tab.empty}</p>}
 
       {/* Tabel di layar sedang ke atas */}
       <div className={`mt-5 hidden overflow-hidden rounded-2xl border border-border bg-card shadow-sm ${shown.length ? "md:block" : ""}`}>
@@ -178,11 +178,11 @@ export default function OrdersList() {
         {shown.map((o) => (
           <li key={o.id} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
             <MentorCell o={o} />
-            <div className="mt-3 flex items-center gap-2 text-small text-ink">
-              <CalendarClock size={16} strokeWidth={1.75} className="shrink-0 text-muted-foreground" aria-hidden />
+            <div className="mt-3 flex items-center gap-2 rounded-xl bg-muted/60 px-3 py-2 text-small font-medium text-ink">
+              <CalendarClock size={16} strokeWidth={1.75} className="shrink-0 text-primary-darker" aria-hidden />
               {formatSlot(o.slot)}
             </div>
-            <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
+            <div className="mt-3 flex items-center justify-between gap-3">
               <div className="flex flex-col items-start gap-1">
                 <StatusBadge status={o.status} />
                 <GivenRating o={o} />
@@ -193,8 +193,8 @@ export default function OrdersList() {
         ))}
       </ul>
 
-      <p className="mt-6 text-caption text-muted-foreground">
-        Status terbaru selalu ada di sini dan dikabarkan lewat WhatsApp dan email. Prototipe: data disimpan di perangkat ini.
+      <p className="mt-6 text-center text-caption text-muted-foreground">
+        Status terbaru juga dikabarkan lewat WhatsApp dan email.
       </p>
     </div>
   )

@@ -16,7 +16,7 @@ import { orderTotal } from '../../lib/fees'
 import { formatRange, rupiah } from '../../lib/format'
 import { isDemo } from '../../lib/demo'
 import { CANCEL_LIMIT_MS, sessionRules } from '../../lib/sessionRules'
-import { updateOrder, useOrder, acceptOrder, declineOrder, respondBy } from '../../lib/ordersStore'
+import { updateOrder, useOrder, declineOrder, respondBy } from '../../lib/ordersStore'
 
 const cancelFmt = new Intl.DateTimeFormat('id-ID', { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false })
 const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -69,7 +69,7 @@ export default function OrderDetailPage() {
     menunggu: { Icon: Hourglass, tone: 'text-amber-600', text: `Pembayaran berhasil. Menunggu mentor menerima, paling lambat ${cancelFmt.format(respondBy(order))} WIB. Kalau ditolak atau tidak dijawab, dana kembali penuh.` },
     dikonfirmasi: { Icon: CheckCircle2, tone: 'text-primary-darker', text: 'Sesi terjadwal. Pengingat dikirim H-1 dan 1 jam sebelum sesi.' },
     selesai: { Icon: CheckCircle2, tone: 'text-muted-foreground', text: order.review ? 'Sesi selesai. Terima kasih atas ulasanmu.' : 'Sesi selesai. Beri ulasan untuk mentor.' },
-    dibatalkan: { Icon: Ban, tone: 'text-muted-foreground', text: order.cancelReason === 'mentor' ? `Mentor tidak bisa menerima sesi ini${order.declineReason ? ` (${order.declineReason.toLowerCase()})` : ''}. Dana dikembalikan penuh dalam 1–3 hari kerja.` : order.cancelReason === 'mentor_telat' ? 'Mentor belum menjawab sampai batas waktu, jadi sesi dibatalkan. Dana dikembalikan penuh dalam 1–3 hari kerja.' : order.cancelReason === 'pengguna' ? (order.payMethod ? 'Kamu membatalkan sesi ini. Dana dikembalikan dalam 1–3 hari kerja.' : 'Kamu membatalkan pesanan ini. Tidak ada dana terpotong.') : 'Tidak dibayar dalam 1 jam, jadi dibatalkan. Tidak ada dana terpotong.' },
+    dibatalkan: { Icon: Ban, tone: 'text-muted-foreground', text: order.cancelReason === 'mentor' ? `Mentor berhalangan dan membatalkan sesi ini${order.declineReason ? ` (${order.declineReason.toLowerCase()})` : ''}. Dana dikembalikan penuh dalam 1–3 hari kerja.` : order.cancelReason === 'mentor_telat' ? 'Mentor belum menjawab sampai batas waktu, jadi sesi dibatalkan. Dana dikembalikan penuh dalam 1–3 hari kerja.' : order.cancelReason === 'pengguna' ? (order.payMethod ? 'Kamu membatalkan sesi ini. Dana dikembalikan dalam 1–3 hari kerja.' : 'Kamu membatalkan pesanan ini. Tidak ada dana terpotong.') : 'Tidak dibayar dalam 1 jam, jadi dibatalkan. Tidak ada dana terpotong.' },
   }[order.status]
 
   const rows: [string, string][] = [
@@ -83,7 +83,7 @@ export default function OrderDetailPage() {
       {success && <PaymentSuccess onDone={doneSuccess} />}
       <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <Link to="/" replace aria-label="Kembali ke beranda" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink shadow-xs transition-colors hover:bg-muted">
+          <Link to="/sesi" replace aria-label="Kembali ke Sesi saya" className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink shadow-xs transition-colors hover:bg-muted">
             <ArrowLeft size={16} aria-hidden />
           </Link>
           <h1 className="flex-1 text-body font-semibold text-ink sm:text-h3">Detail pesanan</h1>
@@ -232,15 +232,11 @@ export default function OrderDetailPage() {
         </Modal>
 
         {/* Prototipe: belum ada mentor sungguhan, jadi jawaban mentor disimulasikan */}
-        {order.status === 'menunggu' && (
+        {order.status === 'dikonfirmasi' && (
           <p className="self-start px-1 text-[11px] text-muted-foreground">
             Simulasi:{' '}
-            <button type="button" onClick={() => acceptOrder(order.id)} className="underline underline-offset-4 hover:text-ink">
-              mentor menerima
-            </button>{' '}
-            ·{' '}
             <button type="button" onClick={() => declineOrder(order.id, 'Jadwal bentrok')} className="underline underline-offset-4 hover:text-ink">
-              mentor menolak
+              mentor membatalkan
             </button>
           </p>
         )}

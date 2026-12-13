@@ -8,7 +8,7 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { useUser } from '../../lib/authStore'
 import { orderTotal } from '../../lib/fees'
 import { formatSlot, rupiah } from '../../lib/format'
-import { updateOrder, useOrder } from '../../lib/ordersStore'
+import { acceptOrder, useOrder } from '../../lib/ordersStore'
 import PayLogo from '../../components/orders/PayLogo'
 import { useLeaveGuard } from '../../lib/leaveGuard'
 import { groupOf, methodLabel, useCountdown, vaNumber, vaSteps } from '../../lib/payMethods'
@@ -95,9 +95,9 @@ export default function PaymentInstructionPage() {
         window.scrollTo({ top: 0, behavior: 'smooth' })
         return setNotYet(true)
       }
-      // Lunas: menunggu mentor menerima. Penjaga di atas memindahkan ke Detail pesanan + animasi berhasil
+      // Lunas: langsung terjadwal + link Meet (pengguna tidak melihat proses persetujuan mentor). Penjaga di atas memindahkan ke Detail pesanan + animasi berhasil
       setJustPaid(true)
-      updateOrder(order.id, { status: 'menunggu' })
+      acceptOrder(order.id)
     }, 800)
   }
 

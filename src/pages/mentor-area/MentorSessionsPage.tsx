@@ -146,6 +146,9 @@ function SessionDetail({ o, now, dur, onDecline, onNote }: { o: Order; now: numb
             </span>
           )}
           {!canJoin && <p className="text-center text-caption text-muted-foreground">Aktif 10 menit sebelum sesi dimulai.</p>}
+          <button type="button" onClick={onDecline} className="self-center text-caption font-medium text-red-700 underline underline-offset-4 hover:text-red-800">
+            Berhalangan? Batalkan sesi
+          </button>
         </div>
       )}
 
@@ -219,7 +222,7 @@ function DeclineDialog({ o, onClose }: { o: Order; onClose: () => void }) {
   const [other, setOther] = useState('')
   const final = reason === 'Lainnya' ? other.trim() : reason
   return (
-    <Modal open onClose={onClose} title="Tolak sesi ini?" sheet>
+    <Modal open onClose={onClose} title={o.status === "dikonfirmasi" ? "Batalkan sesi ini?" : "Tolak sesi ini?"} sheet>
       <p className="text-small text-muted-foreground">
         Sesi {o.business || o.name} dibatalkan dan dana klien dikembalikan penuh. Alasanmu ditampilkan ke klien.
       </p>
